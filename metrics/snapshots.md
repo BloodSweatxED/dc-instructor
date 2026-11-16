@@ -1,5 +1,32 @@
 # DC Instructor — Usage Snapshots
 
+## 2026-11-16
+
+> **ERROR: `SUPABASE_SERVICE_ROLE_KEY` not in environment — Supabase queries skipped.**
+>
+> **Status:**
+> - ❌ **`SUPABASE_SERVICE_ROLE_KEY` missing.** The env var is not injected into this execution environment. Network connectivity to `noloieuagfigaqahspfi.supabase.co` is confirmed (HTTP 401 without auth), so only the key is needed.
+> - ✅ **Network policy is open** — unlike the June/July failures, outbound HTTPS to Supabase now returns 401 (not a proxy block).
+>
+> **Last successful snapshot: 2026-07-13** (23 total generations, 3 ratings, avg 5.0/5).
+>
+> **Fix required:** Add `SUPABASE_SERVICE_ROLE_KEY` to this environment's configuration in [Claude Code Remote Environment settings](https://code.claude.com/docs/en/claude-code-on-the-web).
+
+- **Total generations:** _unavailable (`SUPABASE_SERVICE_ROLE_KEY` not set)_
+- **Last 3 days:** _unavailable_
+- **Days remaining in trial:** -167 (trial ended 2026-06-02)
+- **Gens remaining before cap:** _unavailable_ (of 500)
+
+**Top conditions:** _unavailable_
+
+**Languages:** _unavailable_
+
+**Reading levels:** _unavailable_
+
+**Ratings:** _unavailable_
+
+---
+
 ## 2026-07-13
 
 > **FIRST SUCCESSFUL SNAPSHOT — both prior blockers resolved as of this run.**
