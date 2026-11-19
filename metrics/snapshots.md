@@ -1782,3 +1782,26 @@ _All metrics unavailable — database unreachable due to missing `SUPABASE_SERVI
 **Ratings:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
 
 ---
+
+---
+
+## 2026-11-19
+
+> **ERROR: `SUPABASE_SERVICE_ROLE_KEY` not in environment — Supabase queries skipped.**
+>
+> This is the same failure as the 2026-11-16 snapshot. The key is not injected into this environment's execution context. HTTP 401 is returned from the Supabase REST API (meaning network is reachable but unauthenticated). **This issue has persisted since the 2026-07-13 snapshot — no data has been collected since.**
+>
+> **Fix required:** Add `SUPABASE_SERVICE_ROLE_KEY` to this environment's configuration in [Claude Code Remote Environment settings](https://code.claude.com/docs/en/claude-code-on-the-web). Until then, this scheduled routine will continue failing.
+
+- **Total generations:** _unavailable (`SUPABASE_SERVICE_ROLE_KEY` not set)_
+- **Last 3 days:** _unavailable_
+- **Days remaining in trial:** -170 (trial ended 2026-06-02)
+- **Gens remaining before cap:** _unavailable_ (of 500)
+
+**Top conditions:** _unavailable_
+
+**Languages:** _unavailable_
+
+**Reading levels:** _unavailable_
+
+**Ratings:** _unavailable_
