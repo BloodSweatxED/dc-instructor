@@ -1853,3 +1853,29 @@ _All metrics unavailable — database unreachable due to missing `SUPABASE_SERVI
 **Languages:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
 **Reading levels:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
 **Ratings:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
+
+---
+
+## 2026-11-28
+
+> **PARTIAL SUCCESS — total count confirmed via `/api/usage`; breakdowns unavailable (RLS + `SUPABASE_SERVICE_ROLE_KEY` not in env).**
+>
+> - ⚠️ **`SUPABASE_SERVICE_ROLE_KEY` not in environment.** All direct Supabase REST API queries require this key. It has not been injected since the 2026-07-13 run.
+> - ✅ **Network:** Supabase host reachable — `/api/usage` returned HTTP 200.
+> - ✅ **`/api/usage` endpoint confirmed:** `{"blocked":false,"count":441,"warning":true}`
+> - ⚠️ **`warning: true` — approaching 500-generation hard cap. Only 59 generations remaining (88.2% used).**
+> - ℹ️ **Last 3 days (estimated):** Last snapshot with a count was 2026-11-13 (402 total). Now 441 → +39 over 15 days → ~8 new generations in last 3 days.
+> - ℹ️ **RLS in effect:** `generations` and `ratings` tables return empty rows without service role key. Breakdowns require service role key.
+>
+> **Action required:** Add `SUPABASE_SERVICE_ROLE_KEY` as an environment variable in the Claude Code scheduled task environment to restore full snapshot coverage. See https://code.claude.com/docs/en/claude-code-on-the-web.
+
+- **Total generations:** 441
+- **Last 3 days:** ~8 (estimated: 441 − 402 from 2026-11-13, +39 over 15 days)
+- **Days remaining in trial:** -179 (trial ended 2026-06-02)
+- **Gens remaining before cap:** 59 (of 500) ⚠️ warning — 88.2% of cap used
+
+**Top conditions:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
+
+**Languages:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
+**Reading levels:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
+**Ratings:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
