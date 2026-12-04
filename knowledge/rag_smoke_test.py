@@ -32,7 +32,7 @@ from ingest_medlineplus import (
 
 DEFAULT_OUTPUT_PATH = Path("knowledge/evals/rag_smoke_backpain_v1.json")
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
-DEFAULT_MODEL = "claude-sonnet-4-5"
+DEFAULT_MODEL = "claude-sonnet-5-5"
 
 
 @dataclass(frozen=True)

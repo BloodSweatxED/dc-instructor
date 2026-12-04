@@ -32,7 +32,7 @@ export default async (req) => {
       'content-type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'claude-haiku-4-5-20251001',
+      model: process.env.VERIFY_MODEL || 'claude-haiku-5-5',
       max_tokens: 600,
       system: SYSTEM,
       messages: [{ role: 'user', content: text }],
@@ -40,6 +40,7 @@ export default async (req) => {
   });
 
   if (!r.ok) {
+    console.error(`redact-verify: upstream ${r.status}`, await r.text().catch(() => ""));
     return jsonResponse(200, { scrubbed: text, additionalRedactions: [], degraded: true });
   }
 
