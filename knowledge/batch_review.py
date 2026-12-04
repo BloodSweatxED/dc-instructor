@@ -30,7 +30,7 @@ from ingest_medlineplus import DEFAULT_DB_PATH, DEFAULT_EMBED_MODEL, V1_COLLECTI
 QUEUE_PATH = Path("knowledge/review_queue.jsonl")
 OUTPUT_DIR = Path("knowledge/review_output")
 DEFAULT_BATCH_SIZE = 5
-DEFAULT_MODEL = "claude-sonnet-4-6"
+DEFAULT_MODEL = "claude-sonnet-5-5"
 
 CONF_ICON = {"high": "✅", "moderate": "⚠️", "low": "❌"}
 

@@ -33,7 +33,7 @@ from ingest_medlineplus import (
 )
 
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
-DEFAULT_MODEL = "claude-sonnet-4-6"
+DEFAULT_MODEL = "claude-sonnet-5-5"
 LOW_CONFIDENCE_THRESHOLD = 0.55
 
 SYSTEM = """You are a board-certified Emergency Medicine clinician answering a specific clinical question to improve patient discharge instructions.
