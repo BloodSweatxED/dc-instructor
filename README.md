@@ -7,7 +7,7 @@ Built by [@BloodSweatxED](https://x.com/BloodSweatxED) — EM physician, clinici
 ## Stack
 - React + Vite + Tailwind
 - Netlify Functions (serverless API proxy — keys never reach the browser)
-- Anthropic Claude (`claude-sonnet-4-5` for generation, `claude-haiku-4-5` for PHI verify)
+- Anthropic Claude (`claude-sonnet-5-5` for generation, `claude-haiku-4-5` for PHI verify)
 - Stability AI for medical line-art
 - Supabase for usage counter + ratings
 
