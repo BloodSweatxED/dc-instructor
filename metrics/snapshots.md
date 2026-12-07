@@ -1931,3 +1931,30 @@ _All metrics unavailable — database unreachable due to missing `SUPABASE_SERVI
 **Languages:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
 **Reading levels:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
 **Ratings:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
+
+## 2026-12-07
+
+> **ERROR: `SUPABASE_SERVICE_ROLE_KEY` not in environment — Supabase queries skipped.**
+>
+> **Status:**
+> - ❌ **`SUPABASE_SERVICE_ROLE_KEY` missing.** This is the same failure that has recurred since at least 2026-11-16. The env var has not been injected into this scheduled-task execution environment.
+> - This is the **5th consecutive failed run** (failed: 2026-11-25, 2026-11-16, and earlier).
+>
+> **Last successful snapshot: 2026-07-13** (23 total generations, 3 ratings, avg 5.0/5).
+>
+> **Fix required:** Add `SUPABASE_SERVICE_ROLE_KEY` as a secret in this environment's configuration. See [Claude Code Remote Environment settings](https://code.claude.com/docs/en/claude-code-on-the-web) → Environments → Secrets.
+
+- **Total generations:** _unavailable (`SUPABASE_SERVICE_ROLE_KEY` not set)_
+- **Last 3 days:** _unavailable_
+- **Days remaining in trial:** -188 (trial ended 2026-06-02)
+- **Gens remaining before cap:** _unavailable_ (of 500)
+
+**Top conditions:** _unavailable_
+
+**Languages:** _unavailable_
+
+**Reading levels:** _unavailable_
+
+**Ratings:** _unavailable_
+
+---
