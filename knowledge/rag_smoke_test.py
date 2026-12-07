@@ -393,7 +393,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_PATH)
     parser.add_argument("--top-k", type=int, default=5)
-    parser.add_argument("--max-tokens", type=int, default=2200)
+    parser.add_argument("--max-tokens", type=int, default=8000)
     parser.add_argument("--case", action="append", help="Smoke case id. Can be repeated.")
     parser.add_argument("--all", action="store_true", help="Run all smoke cases.")
     parser.add_argument("--no-generate", action="store_true", help="Retrieve and write prompts only.")

@@ -68,7 +68,7 @@ export default async (req) => {
     },
     body: JSON.stringify({
       model: 'claude-sonnet-5-5',
-      max_tokens: 2000,
+      max_tokens: 8000,
       stream: true,
       system: SYSTEM({ readingLevel, language }),
       messages: [{ role: 'user', content: userMessage }],

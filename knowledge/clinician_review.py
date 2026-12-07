@@ -153,7 +153,7 @@ def review_question(
     embed_model: str = DEFAULT_EMBED_MODEL,
     model: str = DEFAULT_MODEL,
     top_k: int = 5,
-    max_tokens: int = 800,
+    max_tokens: int = 2000,
     api_key: str | None = None,
 ) -> dict:
     load_env()
