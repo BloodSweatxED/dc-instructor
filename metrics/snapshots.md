@@ -1,5 +1,34 @@
 # DC Instructor — Usage Snapshots
 
+## 2026-12-10
+
+> **ERROR: `METRICS_TOKEN` not in environment — `/api/metrics` endpoint returned 401.**
+>
+> **Status:**
+> - ❌ **`METRICS_TOKEN` missing.** The scheduled task environment does not have this secret. The endpoint at `https://dcinstructor.com/api/metrics` requires a bearer token that matches the `METRICS_TOKEN` env var stored in Netlify's functions scope.
+> - ✅ **Network policy is open** — `dcinstructor.com` is reachable (HTTP 401 confirms the request reaches the function; no proxy block).
+> - This is the **7th consecutive failed run** (failed: 2026-12-07, 2026-12-04, 2026-12-01, 2026-11-28, 2026-11-25, 2026-11-22, and earlier).
+>
+> **Last successful snapshot: 2026-07-13** (23 total generations, 3 ratings, avg 5.0/5).
+>
+> **Fix required:** Add `METRICS_TOKEN` as a secret in this Claude Code Remote Environment's configuration so the job can authenticate against the `/api/metrics` endpoint.
+> See [Claude Code Remote Environment settings](https://code.claude.com/docs/en/claude-code-on-the-web) → Environments → Secrets → add `METRICS_TOKEN` (value from Netlify: *Project configuration → Environment variables*).
+
+- **Total generations:** _unavailable (`METRICS_TOKEN` not set — API returned 401)_
+- **Last 3 days:** _unavailable_
+- **Days remaining in trial:** -191 (trial ended 2026-06-02)
+- **Gens remaining before cap:** _unavailable_ (of 500)
+
+**Top conditions:** _unavailable_
+
+**Languages:** _unavailable_
+
+**Reading levels:** _unavailable_
+
+**Ratings:** _unavailable_
+
+---
+
 ## 2026-11-25
 
 > **ERROR: `SUPABASE_SERVICE_ROLE_KEY` not in environment — Supabase queries skipped.**
