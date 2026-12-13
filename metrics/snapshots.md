@@ -1961,6 +1961,34 @@ _All metrics unavailable — database unreachable due to missing `SUPABASE_SERVI
 **Reading levels:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
 **Ratings:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
 
+---
+
+## 2026-12-13
+
+> **PARTIAL SUCCESS — total count confirmed via `/api/usage`; breakdowns unavailable (RLS + `SUPABASE_SERVICE_ROLE_KEY` not in env).**
+>
+> - ⚠️ **`SUPABASE_SERVICE_ROLE_KEY` not in environment.** All direct Supabase REST API queries require this key. It has not been injected into this scheduled-task execution environment.
+> - ✅ **Network:** Supabase host reachable — `/api/usage` returned HTTP 200.
+> - ✅ **`/api/usage` endpoint confirmed:** `{"blocked":false,"count":482,"warning":true}`
+> - 🚨 **`warning: true` — CRITICAL: only 18 generations remaining before the 500-generation hard cap (96.4% used).**
+> - ℹ️ **Last 3 days (estimated):** Last snapshot with a count was 2026-12-04 (464 total). Now 482 → +18 over 9 days → ~6 new generations in last 3 days.
+> - ℹ️ **RLS in effect:** `generations` and `ratings` tables return empty rows without service role key. Breakdowns require service role key.
+>
+> **Action required:** Add `SUPABASE_SERVICE_ROLE_KEY` as an environment variable in the Claude Code scheduled task environment to restore full snapshot coverage. See https://code.claude.com/docs/en/claude-code-on-the-web.
+
+- **Total generations:** 482 🚨 (96.4% of 500 cap)
+- **Last 3 days:** ~6 (estimated: 464 on 2026-12-04 → 482 now, +18 over 9 days)
+- **Days remaining in trial:** -194 (trial ended 2026-06-02)
+- **Gens remaining before cap:** 18 (of 500) 🚨 CRITICAL
+
+**Top conditions:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
+
+**Languages:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
+**Reading levels:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
+**Ratings:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
+
+---
+
 ## 2026-12-07
 
 > **ERROR: `SUPABASE_SERVICE_ROLE_KEY` not in environment — Supabase queries skipped.**
