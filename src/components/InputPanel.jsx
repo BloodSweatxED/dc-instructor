@@ -22,14 +22,14 @@ export default function InputPanel({
   const merged = redactionMeta?.redactions ?? localRedactions;
 
   return (
-    <div className="glass p-5 space-y-5">
+    <div className="panel p-5 space-y-5">
       <div>
         <label className="label-mono">Condition / Chief Complaint</label>
         <input
           value={condition}
           onChange={(e) => setCondition(e.target.value)}
           placeholder="e.g. Ankle sprain, UTI, Chest pain rule-out"
-          className="mt-1.5 w-full bg-bg/60 border border-cool/15 focus:border-accent rounded-lg px-3 py-2.5 text-sm focus:outline-none"
+          className="mt-1.5 field"
         />
       </div>
 
@@ -47,7 +47,7 @@ export default function InputPanel({
           onChange={(e) => setEdNote(e.target.value)}
           rows={4}
           placeholder="Paste ED note for context (optional) — not stored. PHI auto-redacted before send."
-          className="mt-1.5 w-full bg-bg/60 border border-cool/15 focus:border-accent rounded-lg px-3 py-2.5 text-sm focus:outline-none resize-y"
+          className="mt-1.5 field resize-y"
         />
       </div>
 
@@ -59,7 +59,7 @@ export default function InputPanel({
           onChange={(e) => setExtra(e.target.value)}
           rows={2}
           placeholder="e.g. No weight bearing until ortho visit. Work note for 3 days."
-          className="mt-1.5 w-full bg-bg/60 border border-cool/15 focus:border-accent rounded-lg px-3 py-2.5 text-sm focus:outline-none resize-y"
+          className="mt-1.5 field resize-y"
         />
       </div>
 
@@ -80,7 +80,7 @@ export default function InputPanel({
           ))}
         </div>
         {showHL1Tip && (
-          <div className="mt-1.5 text-[11px] text-cool/60 leading-snug">
+          <div className="mt-1.5 text-[11px] text-steel leading-snug">
             HL-1: simplest possible language, short sentences, no jargon.
           </div>
         )}
@@ -101,14 +101,14 @@ export default function InputPanel({
             </button>
           ))}
         </div>
-        <div className="mt-1.5 text-[11px] text-cool/60 leading-snug">
+        <div className="mt-1.5 text-[11px] text-steel leading-snug">
           For any other language, use the English version with interpreter services.
         </div>
       </div>
 
       <div className="flex items-center justify-between">
         <label className="label-mono">PRN Illustration</label>
-        <span className="text-[11px] text-cool/50">Temporarily unavailable</span>
+        <span className="text-[11px] text-steel">Temporarily unavailable</span>
       </div>
 
       <button

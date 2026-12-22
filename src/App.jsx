@@ -163,23 +163,24 @@ export default function App() {
   };
 
   return (
-    <div className="bg-mesh min-h-screen">
-      <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 py-6 sm:py-10">
+    <div className="min-h-screen">
+      <div className="backdrop" aria-hidden="true"><img src="/bronx-night.jpg" alt="" /></div>
+      <div className="relative z-10 w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 py-6 sm:py-10">
         <Header count={count} />
 
         {blocked && (
-          <div className="mb-4 glass p-5 text-center">
+          <div className="mb-4 panel p-5 text-center">
             <div className="font-mono text-warn text-sm mb-2">
               Generation limit reached.
             </div>
-            <div className="text-cool/70 text-sm">
-              Email <span className="text-accent">drinstructor@dcinstructor.com</span> for continued access.
+            <div className="text-steel text-sm">
+              Email <span className="text-blush">drinstructor@dcinstructor.com</span> for continued access.
             </div>
           </div>
         )}
 
         {error && (
-          <div className="mb-4 p-3 rounded-md border border-red-500/40 bg-red-500/10 text-red-300 text-xs font-mono">
+          <div className="mb-4 p-3 rounded-md border border-red-500/40 bg-[#421a24] text-red-100 text-sm">
             {error}
           </div>
         )}
@@ -214,7 +215,7 @@ export default function App() {
           />
         </main>
 
-        <footer className="mt-10 text-center text-[11px] font-mono text-cool/40 space-y-1">
+        <footer className="mt-10 mx-auto w-fit max-w-full rounded-full bg-bg/80 px-5 py-2 text-center text-[11px] font-mono text-steel space-y-1">
           <div>Built by @BloodSweatxED — EM physician, clinician-developer</div>
           <div>Anonymous usage data may be used for quality improvement research.</div>
         </footer>
