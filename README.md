@@ -1,6 +1,6 @@
 # DC Instructor
 
-Plain-language ED discharge instruction generator for clinicians. Picks reading level (4th–10th grade or HL-1) and language, optionally generates a clean medical illustration, and auto-redacts PHI from any pasted ED note before it leaves the browser.
+Plain-language ED discharge instruction generator for clinicians. Writes in English at a chosen reading level (4th–10th grade or HL-1), then translates the clinician-reviewed text. Optionally generates a clean medical illustration, and auto-redacts PHI from any pasted ED note before it leaves the browser.
 
 Built by [@BloodSweatxED](https://x.com/BloodSweatxED) — EM physician, clinician-developer.
 
@@ -47,6 +47,16 @@ Two layers, runs only when the optional ED note field has content:
 2. **LLM verify** (`netlify/functions/redact-verify.js`) — fast Haiku pass on the already-scrubbed text catches contextual identifiers regex misses (employer, public role, rare condition, geography).
 
 The `PHIRedactionBadge` shows what was removed; the verified state is shown once the second pass returns.
+
+## Languages
+
+Instructions are always written in English first. The clinician reviews and edits that version, then translates it. Both stay on screen side by side, and the translation is locked if the English changes afterward.
+
+`src/lib/languages.js` controls which languages are live. Move one from `review` to `live` only after a qualified translator approves sample instructions. The server rejects any language that isn't live.
+
+## Complaint and note conflicts
+
+When an ED note is provided, its final diagnosis drives the instructions, not the typed complaint. If the two look like different patients, the app shows an alert and disables copy and translate until the clinician confirms.
 
 ## Trial limits
 

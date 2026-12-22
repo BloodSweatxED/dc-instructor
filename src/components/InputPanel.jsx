@@ -1,24 +1,23 @@
 import { useMemo, useState } from 'react';
-import LanguageSearch from './LanguageSearch.jsx';
 import PHIRedactionBadge from './PHIRedactionBadge.jsx';
 import { redactPHI } from '../lib/phiRedact.js';
+import { LANGUAGES } from '../lib/languages.js';
 
 const LEVELS = ['4th', '6th', '8th', '10th', 'HL-1'];
-const DEFAULT_LANGS = ['English', 'Spanish', 'Haitian Creole', 'Mandarin', 'Arabic'];
 
 export default function InputPanel({
   condition, setCondition,
   edNote, setEdNote,
+  extra, setExtra,
   level, setLevel,
   language, setLanguage,
-  onGenerate, busy, redactionMeta,
+  onGenerate, busy, translating, redactionMeta,
 }) {
   const [showHL1Tip, setShowHL1Tip] = useState(false);
 
   const localRedactions = useMemo(() => {
-    if (!edNote.trim()) return [];
-    return redactPHI(edNote).redactions;
-  }, [edNote]);
+    return [...redactPHI(edNote).redactions, ...redactPHI(extra).redactions];
+  }, [edNote, extra]);
 
   const merged = redactionMeta?.redactions ?? localRedactions;
 
@@ -53,6 +52,18 @@ export default function InputPanel({
       </div>
 
       <div>
+        <label className="label-mono" htmlFor="extra-instructions">Additional Instructions (optional)</label>
+        <textarea
+          id="extra-instructions"
+          value={extra}
+          onChange={(e) => setExtra(e.target.value)}
+          rows={2}
+          placeholder="e.g. No weight bearing until ortho visit. Work note for 3 days."
+          className="mt-1.5 w-full bg-bg/60 border border-cool/15 focus:border-accent rounded-lg px-3 py-2.5 text-sm focus:outline-none resize-y"
+        />
+      </div>
+
+      <div>
         <label className="label-mono">Reading Level</label>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {LEVELS.map((lvl) => (
@@ -76,22 +87,22 @@ export default function InputPanel({
       </div>
 
       <div>
-        <label className="label-mono">Language</label>
+        <label className="label-mono">Patient Language</label>
         <div className="mt-1.5 flex flex-wrap gap-1.5 items-center">
-          {DEFAULT_LANGS.map((l) => (
+          {[{ name: 'English', status: 'live' }, ...LANGUAGES].map(({ name, status }) => (
             <button
-              key={l}
+              key={name}
               type="button"
-              onClick={() => setLanguage(l)}
-              className={`pill ${language === l ? 'pill-active' : ''}`}
+              onClick={() => setLanguage(name)}
+              disabled={status !== 'live' || translating}
+              className={`pill disabled:opacity-40 disabled:cursor-not-allowed ${language === name ? 'pill-active' : ''}`}
             >
-              {l}
+              {name}{status === 'review' ? ' · in review' : ''}
             </button>
           ))}
-          {!DEFAULT_LANGS.includes(language) && language && (
-            <span className="pill pill-active">{language}</span>
-          )}
-          <LanguageSearch value={language} onChange={setLanguage} />
+        </div>
+        <div className="mt-1.5 text-[11px] text-cool/60 leading-snug">
+          For any other language, use the English version with interpreter services.
         </div>
       </div>
 
@@ -103,7 +114,7 @@ export default function InputPanel({
       <button
         type="button"
         onClick={onGenerate}
-        disabled={busy || !condition.trim()}
+        disabled={busy || translating || !condition.trim()}
         className="btn-primary"
       >
         {busy ? 'Generating…' : '⚡ Generate Instructions'}
