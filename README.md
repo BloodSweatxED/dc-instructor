@@ -50,8 +50,8 @@ The `PHIRedactionBadge` shows what was removed; the verified state is shown once
 
 ## Trial limits
 
-- Hard wall at 500 total generations OR 30 days past `LAUNCH_DATE`, whichever fires first.
-- Banner at 400 generations.
+- Hard wall at 1000 total generations OR 30 days past `LAUNCH_DATE`, whichever fires first.
+- Banner at 800 generations.
 - After cutoff, the app shows a contact card; no further API calls fire.
 
 ## Privacy

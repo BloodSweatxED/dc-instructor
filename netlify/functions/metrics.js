@@ -6,7 +6,7 @@
 // intermittently. This endpoint holds the key instead: the job just calls
 // /api/metrics with a low-privilege bearer token and gets finished numbers.
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { jsonResponse, normalizeReadingLevel, normalizeLanguage } from './_lib.js';
+import { GENERATION_CAP, jsonResponse, normalizeReadingLevel, normalizeLanguage } from './_lib.js';
 
 const PAGE_SIZE = 1000;
 
@@ -78,7 +78,7 @@ export default async (req) => {
       window_days: days,
       total_generations: gens.length,
       recent_generations: gens.filter((g) => new Date(g.created_at) >= since).length,
-      cap: { limit: 500, used: gens.length, remaining: Math.max(0, 500 - gens.length) },
+      cap: { limit: GENERATION_CAP, used: gens.length, remaining: Math.max(0, GENERATION_CAP - gens.length) },
       top_conditions: Object.entries(tally(conditions))
         .slice(0, 10)
         .map(([condition, count]) => ({ condition, count })),

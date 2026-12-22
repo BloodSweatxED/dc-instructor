@@ -35,6 +35,9 @@ export function normalizeLanguage(value) {
     .join(' ');
 }
 
+// Lifetime cap across all users. Warning starts at 80%.
+export const GENERATION_CAP = 1000;
+
 export async function checkLimits() {
   const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
   const svc = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -45,8 +48,8 @@ export async function checkLimits() {
       });
       const rows = await r.json();
       const count = Array.isArray(rows) ? (rows[0]?.count ?? 0) : 0;
-      if (count >= 500) return { blocked: true, reason: 'limit', count };
-      return { blocked: false, count, warning: count >= 400 };
+      if (count >= GENERATION_CAP) return { blocked: true, reason: 'limit', count };
+      return { blocked: false, count, warning: count >= GENERATION_CAP * 0.8 };
     } catch {
       return { blocked: false, count: 0 };
     }
