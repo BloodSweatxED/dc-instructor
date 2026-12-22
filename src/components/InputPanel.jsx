@@ -97,7 +97,7 @@ export default function InputPanel({
               disabled={status !== 'live' || translating}
               className={`pill disabled:opacity-40 disabled:cursor-not-allowed ${language === name ? 'pill-active' : ''}`}
             >
-              {name}{status === 'review' ? ' · in review' : ''}
+              {name}{status === 'pending' ? ' · pending' : ''}
             </button>
           ))}
         </div>

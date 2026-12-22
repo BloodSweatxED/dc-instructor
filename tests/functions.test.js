@@ -76,14 +76,18 @@ test('cut-off, refused, or dropped output is reported as incomplete', async () =
 });
 
 test('translate works for a live language and records it', async () => {
-  claudeText = ['DIAGNÓSTICO'];
-  const evts = await events(await post(translate, { text: 'DIAGNOSIS', language: 'Spanish', generationId: ID }));
-  assert.equal(textOf(evts), 'DIAGNÓSTICO');
-  assert.deepEqual(calls.find((c) => c.method === 'PATCH').body, { language: 'Spanish' });
+  for (const language of ['Spanish', 'French']) {
+    calls = [];
+    claudeText = ['translated'];
+    const evts = await events(await post(translate, { text: 'DIAGNOSIS', language, generationId: ID }));
+    assert.equal(textOf(evts), 'translated');
+    assert.match(claudeCalls()[0].body.system, new RegExp(`into ${language}`));
+    assert.deepEqual(calls.find((c) => c.method === 'PATCH').body, { language });
+  }
 });
 
 test('translate refuses unapproved languages without calling the model', async () => {
-  for (const language of ['Albanian', 'French', 'Bengali', 'Wolof', 'Fulani', undefined]) {
+  for (const language of ['Albanian', 'Bengali', 'Wolof', 'Fulani', undefined]) {
     assert.equal((await post(translate, { text: 'x', language, generationId: ID })).status, 400);
   }
   assert.equal(claudeCalls().length, 0);

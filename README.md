@@ -52,7 +52,7 @@ The `PHIRedactionBadge` shows what was removed; the verified state is shown once
 
 Instructions are always written in English first. The clinician reviews and edits that version, then translates it. Both stay on screen side by side, and the translation is locked if the English changes afterward.
 
-`src/lib/languages.js` controls which languages are live. Move one from `review` to `live` only after a qualified translator approves sample instructions. The server rejects any language that isn't live.
+`src/lib/languages.js` controls which languages are live. Move one from `pending` to `live` only after a qualified translator approves sample instructions. The server rejects any language that isn't live.
 
 ## Complaint and note conflicts
 
