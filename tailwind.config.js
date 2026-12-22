@@ -15,7 +15,6 @@ export default {
       },
       fontFamily: {
         display: ['Bungee', 'sans-serif'],
-        shade: ['"Bungee Shade"', 'Bungee', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
         sans: ['"IBM Plex Sans"', 'ui-sans-serif', 'system-ui'],
       },

@@ -4,7 +4,6 @@
 
 /* Look and feel shared with bloodsweatxed.github.io (night theme). */
 @font-face { font-family: 'Bungee'; font-weight: 400; font-display: swap; src: url('/fonts/bungee-latin.woff2') format('woff2'); }
-@font-face { font-family: 'Bungee Shade'; font-weight: 400; font-display: swap; src: url('/fonts/bungee-shade-latin.woff2') format('woff2'); }
 
 :root {
   color-scheme: dark;

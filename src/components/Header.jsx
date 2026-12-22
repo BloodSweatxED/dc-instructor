@@ -10,7 +10,7 @@ export default function Header({ count }) {
         <UsageCounter count={count} />
       </div>
       <h1 className="mt-6 font-display uppercase leading-none text-4xl sm:text-5xl lg:text-6xl">
-        DC <span className="font-shade text-accent">Instructor</span>
+        DC <span className="text-accent">Instructor</span>
       </h1>
       <p className="mt-3 text-sm text-cool max-w-md leading-relaxed">
         Plain language discharge instructions. Review in English, then translate.
