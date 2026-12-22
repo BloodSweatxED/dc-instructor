@@ -1,5 +1,8 @@
 import { jsonResponse } from './_lib.js';
 
+// Longer notes are rejected, never cut: the final diagnosis is usually at the end.
+const MAX_CHARS = 60000;
+
 const SYSTEM = `You are a HIPAA Safe Harbor verifier. The user provides text that has been pre-scrubbed of obvious identifiers (replaced with bracketed tokens like [NAME], [MRN], [DATE]). Your job: find any REMAINING PHI that the regex pass missed — particularly contextual identifiers such as:
 
 - Specific employer names ("firefighter at Engine 14")
@@ -21,8 +24,9 @@ export default async (req) => {
 
   let body;
   try { body = await req.json(); } catch { return jsonResponse(400, { error: 'Invalid JSON' }); }
-  const text = (body?.text || '').toString().slice(0, 8000);
+  const text = (body?.text || '').toString();
   if (!text.trim()) return jsonResponse(200, { scrubbed: '', additionalRedactions: [] });
+  if (text.length > MAX_CHARS) return jsonResponse(413, { error: 'Note too long to verify' });
 
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -33,7 +37,7 @@ export default async (req) => {
     },
     body: JSON.stringify({
       model: 'claude-haiku-4-5-20251001',
-      max_tokens: 600,
+      max_tokens: 4000,
       system: SYSTEM,
       messages: [{ role: 'user', content: text }],
     }),
@@ -46,10 +50,11 @@ export default async (req) => {
   const data = await r.json();
   const raw = data?.content?.[0]?.text || '{"additionalRedactions":[]}';
   let parsed = { additionalRedactions: [] };
+  let degraded = data?.stop_reason === 'max_tokens';
   try {
     const match = raw.match(/\{[\s\S]*\}/);
     parsed = JSON.parse(match ? match[0] : raw);
-  } catch {}
+  } catch { degraded = true; }
 
   let scrubbed = text;
   const applied = [];
@@ -62,5 +67,5 @@ export default async (req) => {
     }
   }
 
-  return jsonResponse(200, { scrubbed, additionalRedactions: applied });
+  return jsonResponse(200, { scrubbed, additionalRedactions: applied, degraded });
 };

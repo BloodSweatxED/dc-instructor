@@ -4,12 +4,17 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: '#0a0f1a',
-        accent: '#00c8b4',
-        cool: '#e2e8f0',
-        warn: '#f59e0b',
+        bg: '#0a121a',
+        panel: '#152535',
+        hairline: '#2f4558',
+        accent: '#c8102e', // brand red: fills and large type only
+        blush: '#ff8a98', // red light enough for small text on navy
+        cool: '#e8edf1',
+        steel: '#a3b3bf',
+        warn: '#e5b45a',
       },
       fontFamily: {
+        display: ['Bungee', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
         sans: ['"IBM Plex Sans"', 'ui-sans-serif', 'system-ui'],
       },

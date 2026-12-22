@@ -3,20 +3,47 @@ import Header from './components/Header.jsx';
 import InputPanel from './components/InputPanel.jsx';
 import OutputPanel from './components/OutputPanel.jsx';
 import RatingModal from './components/RatingModal.jsx';
-import { generateInstructions, generateImage, verifyRedaction } from './lib/api.js';
+import { generateInstructions, translateInstructions, generateImage, verifyRedaction } from './lib/api.js';
 import { redactPHI } from './lib/phiRedact.js';
 import { recordGeneration, shouldShowRating } from './lib/ratingCadence.js';
 import { getGenerationCount } from './lib/supabase.js';
 
+// Specific identifiers only. Name, date, and phone patterns would also match
+// ordinary content such as follow-up dates and clinic phone numbers.
+const BLOCKED_IN_TRANSLATION = ['SSN', 'MRN', 'DOB', 'EMAIL'];
+
+const readingLevelLabel = (level) => (level === 'HL-1' ? 'HL-1 (Health Literacy Level 1)' : `${level} Grade`);
+
+// Two-layer PHI redaction: regex in the browser, then an LLM check.
+async function scrub(text) {
+  if (!text.trim()) return { scrubbed: '', redactions: [], verified: true };
+  const layer1 = redactPHI(text);
+  try {
+    const verify = await verifyRedaction(layer1.scrubbed);
+    return {
+      scrubbed: verify.scrubbed || layer1.scrubbed,
+      redactions: [...layer1.redactions, ...(verify.additionalRedactions || [])],
+      verified: !verify.degraded,
+    };
+  } catch {
+    return { scrubbed: layer1.scrubbed, redactions: layer1.redactions, verified: false };
+  }
+}
+
 export default function App() {
   const [condition, setCondition] = useState('');
   const [edNote, setEdNote] = useState('');
+  const [extra, setExtra] = useState('');
   const [level, setLevel] = useState('6th');
   const [language, setLanguage] = useState('English');
   const [imageOn, setImageOn] = useState(false);
   const [imagePrompt, setImagePrompt] = useState('');
 
   const [instructions, setInstructions] = useState('');
+  const [generation, setGeneration] = useState(null); // { id, readingLevel } of the text on screen
+  const [conflict, setConflict] = useState(null); // complaint and note don't match
+  const [incomplete, setIncomplete] = useState(false);
+  const [translation, setTranslation] = useState(null); // { language, source, text, busy }
   const [image, setImage] = useState(null);
   const [imageBusy, setImageBusy] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,36 +61,44 @@ export default function App() {
   const onGenerate = async () => {
     setError(null);
     setInstructions('');
+    setTranslation(null);
+    setConflict(null);
+    setIncomplete(false);
+    setGeneration(null);
     setImage(null);
     setBusy(true);
 
     try {
-      // Two-layer PHI redaction (only if ED note present)
-      let edNoteScrubbed = '';
-      if (edNote.trim()) {
-        const layer1 = redactPHI(edNote);
-        setRedactionMeta({ redactions: layer1.redactions, verifying: true, verified: false });
-        try {
-          const verify = await verifyRedaction(layer1.scrubbed);
-          edNoteScrubbed = verify.scrubbed || layer1.scrubbed;
-          const merged = [...layer1.redactions, ...(verify.additionalRedactions || [])];
-          setRedactionMeta({ redactions: merged, verifying: false, verified: true });
-        } catch {
-          edNoteScrubbed = layer1.scrubbed;
-          setRedactionMeta({ redactions: layer1.redactions, verifying: false, verified: false });
-        }
-      } else {
-        setRedactionMeta(null);
+      setRedactionMeta(edNote.trim() || extra.trim() ? { redactions: [], verifying: true, verified: false } : null);
+      const [note, instr] = await Promise.all([scrub(edNote), scrub(extra)]);
+      if (edNote.trim() || extra.trim()) {
+        setRedactionMeta({
+          redactions: [...note.redactions, ...instr.redactions],
+          verifying: false,
+          verified: note.verified && instr.verified,
+        });
       }
-
-      const readingLevelLabel = level === 'HL-1' ? 'HL-1 (Health Literacy Level 1)' : `${level} Grade`;
 
       setStreaming(true);
       const meta = await generateInstructions(
-        { condition, edNoteScrubbed, readingLevel: readingLevelLabel, language, hasImage: imageOn },
-        (chunk) => setInstructions((prev) => prev + chunk),
+        {
+          condition,
+          edNoteScrubbed: note.scrubbed,
+          extraInstructions: instr.scrubbed,
+          readingLevel: readingLevelLabel(level),
+          hasImage: imageOn,
+        },
+        {
+          onChunk: (chunk) => setInstructions((prev) => prev + chunk),
+          onFlag: setConflict,
+        },
       );
       setStreaming(false);
+      setGeneration({ id: meta.generation_id || null, readingLevel: readingLevelLabel(level) });
+      if (!meta.complete) {
+        setIncomplete(true);
+        setError('The instructions were cut off before the end. Generate them again before using them.');
+      }
 
       if (meta.warning === 'approaching_limit') setWarning('approaching_limit');
       if (typeof meta.count === 'number') setCount(meta.count + 1);
@@ -96,24 +131,56 @@ export default function App() {
     }
   };
 
+  const onTranslate = async () => {
+    setError(null);
+    // The English is editable, so an identifier could have been typed in.
+    const typed = redactPHI(instructions).redactions.filter((r) => BLOCKED_IN_TRANSLATION.includes(r.type));
+    if (typed.length) {
+      setError(`Remove patient identifiers (${[...new Set(typed.map((r) => r.type))].join(', ')}) from the English before translating.`);
+      return;
+    }
+
+    setTranslation({ language, source: instructions, text: '', busy: true });
+    const patch = (fn) => setTranslation((t) => (t ? { ...t, ...fn(t) } : t));
+    try {
+      const meta = await translateInstructions(
+        {
+          text: instructions,
+          language,
+          readingLevel: generation?.readingLevel,
+          generationId: generation?.id,
+        },
+        { onChunk: (chunk) => patch((t) => ({ text: t.text + chunk })) },
+      );
+      if (!meta.complete) throw new Error('The translation was cut off before the end. Please try again.');
+      patch(() => ({ busy: false }));
+    } catch (e) {
+      // Never leave a partial translation on screen where it could be copied.
+      setTranslation(null);
+      if (e.status === 429) setBlocked('limit');
+      else setError(e.message || 'Translation failed');
+    }
+  };
+
   return (
-    <div className="bg-mesh min-h-screen">
-      <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 py-6 sm:py-10">
+    <div className="min-h-screen">
+      <div className="backdrop" aria-hidden="true"><img src="/bronx-night.jpg" alt="" /></div>
+      <div className="relative z-10 w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 py-6 sm:py-10">
         <Header count={count} />
 
         {blocked && (
-          <div className="mb-4 glass p-5 text-center">
+          <div className="mb-4 panel p-5 text-center">
             <div className="font-mono text-warn text-sm mb-2">
               Generation limit reached.
             </div>
-            <div className="text-cool/70 text-sm">
-              Email <span className="text-accent">drinstructor@dcinstructor.com</span> for continued access.
+            <div className="text-steel text-sm">
+              Email <span className="text-blush">drinstructor@dcinstructor.com</span> for continued access.
             </div>
           </div>
         )}
 
         {error && (
-          <div className="mb-4 p-3 rounded-md border border-red-500/40 bg-red-500/10 text-red-300 text-xs font-mono">
+          <div className="mb-4 p-3 rounded-md border border-red-500/40 bg-[#421a24] text-red-100 text-sm">
             {error}
           </div>
         )}
@@ -122,12 +189,14 @@ export default function App() {
           <InputPanel
             condition={condition} setCondition={setCondition}
             edNote={edNote} setEdNote={setEdNote}
+            extra={extra} setExtra={setExtra}
             level={level} setLevel={setLevel}
             language={language} setLanguage={setLanguage}
             imageOn={imageOn} setImageOn={setImageOn}
             imagePrompt={imagePrompt} setImagePrompt={setImagePrompt}
             onGenerate={onGenerate}
             busy={busy}
+            translating={!!translation?.busy}
             redactionMeta={redactionMeta}
           />
           <OutputPanel
@@ -136,10 +205,17 @@ export default function App() {
             image={image}
             imageBusy={imageBusy}
             streaming={streaming}
+            language={language}
+            translation={translation}
+            setTranslation={setTranslation}
+            onTranslate={onTranslate}
+            conflict={conflict}
+            onClearConflict={() => setConflict(null)}
+            locked={busy || incomplete || !!conflict}
           />
         </main>
 
-        <footer className="mt-10 text-center text-[11px] font-mono text-cool/40 space-y-1">
+        <footer className="mt-10 mx-auto w-fit max-w-full rounded-full bg-bg/80 px-5 py-2 text-center text-[11px] font-mono text-steel space-y-1">
           <div>Built by @BloodSweatxED — EM physician, clinician-developer</div>
           <div>Anonymous usage data may be used for quality improvement research.</div>
         </footer>

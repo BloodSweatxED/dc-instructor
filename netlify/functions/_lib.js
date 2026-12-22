@@ -57,6 +57,36 @@ export async function checkLimits() {
   return { blocked: false, count: 0 };
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+// Records the language on the generation being translated. Returns false when no
+// generation from the last 24 hours matches, so /translate can't be used as an
+// open, uncapped proxy. Database trouble doesn't block patient care.
+export async function claimTranslation(generationId, language) {
+  if (!UUID.test(generationId)) return false;
+  const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+  const svc = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !svc) return true;
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  try {
+    const r = await fetch(`${url}/rest/v1/generations?id=eq.${generationId}&created_at=gte.${since}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: svc,
+        Authorization: `Bearer ${svc}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation',
+      },
+      body: JSON.stringify({ language: normalizeLanguage(language) }),
+    });
+    if (!r.ok) return true;
+    const rows = await r.json();
+    return !Array.isArray(rows) || rows.length > 0;
+  } catch {
+    return true;
+  }
+}
+
 export async function logGeneration({ reading_level, language, condition_input, has_image_request }) {
   const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
   const svc = process.env.SUPABASE_SERVICE_ROLE_KEY;

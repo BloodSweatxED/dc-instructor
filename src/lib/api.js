@@ -15,12 +15,13 @@ async function postJSON(path, body, { stream = false } = {}) {
   return res.json();
 }
 
-export async function generateInstructions(payload, onChunk) {
-  const res = await postJSON('/.netlify/functions/generate', payload, { stream: true });
+// Reads the NDJSON stream. The result has complete: false if the text was cut
+// off for any reason, including a dropped connection.
+async function readStream(res, { onChunk, onFlag }) {
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
-  let metadata = null;
+  let metadata = { complete: false };
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
@@ -29,15 +30,22 @@ export async function generateInstructions(payload, onChunk) {
     buffer = lines.pop() || '';
     for (const line of lines) {
       if (!line.trim()) continue;
-      try {
-        const evt = JSON.parse(line);
-        if (evt.type === 'meta') metadata = evt;
-        else if (evt.type === 'chunk' && onChunk) onChunk(evt.text);
-        else if (evt.type === 'done') metadata = { ...metadata, ...evt };
-      } catch {}
+      let evt;
+      try { evt = JSON.parse(line); } catch { continue; }
+      if (evt.type === 'chunk') onChunk?.(evt.text);
+      else if (evt.type === 'flag') onFlag?.(evt.text);
+      else if (evt.type === 'meta' || evt.type === 'done') metadata = { ...metadata, ...evt };
     }
   }
-  return metadata || {};
+  return metadata;
+}
+
+export async function generateInstructions(payload, handlers) {
+  return readStream(await postJSON('/.netlify/functions/generate', payload, { stream: true }), handlers);
+}
+
+export async function translateInstructions(payload, handlers) {
+  return readStream(await postJSON('/.netlify/functions/translate', payload, { stream: true }), handlers);
 }
 
 export async function verifyRedaction(scrubbedText) {
