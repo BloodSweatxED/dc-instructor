@@ -2063,3 +2063,25 @@ _All metrics unavailable — database unreachable due to missing `SUPABASE_SERVI
 **Ratings:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
 
 ---
+
+## 2026-12-22
+
+> **PARTIAL SUCCESS — total count from `/api/usage`; breakdowns unavailable (`SUPABASE_SERVICE_ROLE_KEY` and `METRICS_TOKEN` not in env).**
+>
+> - ⚠️ **`SUPABASE_SERVICE_ROLE_KEY` not set.** All 6 direct Supabase REST queries returned HTTP 401 ("No API key found in request").
+> - ✅ **`/api/usage`:** `{"blocked":false,"count":502,"warning":false}`
+> - 🚨 **Count (502) is above the 500 hard cap, yet `blocked` is false and `warning` is false.** The cap enforcement may not be working.
+> - ℹ️ **Last 3 days:** 2026-12-19 snapshot showed 492; now 502 → **+10**.
+
+- **Total generations:** 502 🚨 (100.4% of 500 cap)
+- **Last 3 days:** 10 (492 on 2026-12-19 → 502 now)
+- **Days remaining in trial:** -203 (trial ended 2026-06-02)
+- **Gens remaining before cap:** -2 (of 500) 🚨 OVER CAP
+
+**Top conditions:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
+
+**Languages:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
+**Reading levels:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
+**Ratings:** *(unavailable — SUPABASE_SERVICE_ROLE_KEY missing)*
+
+---
