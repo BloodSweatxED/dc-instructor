@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import InjurySetup from '../injury/InjurySetup.jsx';
+import { Suspense, lazy, useState } from 'react';
+
+const InjurySetup = lazy(() => import('../injury/InjurySetup.jsx'));
+const ShowPicture = lazy(() => import('../injury/ShowPicture.jsx'));
 
 function TextPane({ title, value, onChange, readOnly, placeholder, canCopy }) {
   const [copied, setCopied] = useState(false);
@@ -41,9 +43,10 @@ function TextPane({ title, value, onChange, readOnly, placeholder, canCopy }) {
 export default function OutputPanel({
   instructions, setInstructions, image, imageBusy, streaming,
   language, translation, setTranslation, onTranslate,
-  conflict, onClearConflict, locked,
+  conflict, onClearConflict, locked, condition,
 }) {
   const [tab, setTab] = useState('preview');
+  const [picture, setPicture] = useState(null); // picked from the complaint: { id, text }
   const stale = translation && !translation.busy && translation.source !== instructions;
   const wantsTranslation = language !== 'English';
   const upToDate = translation && !stale && translation.language === language;
@@ -72,7 +75,7 @@ export default function OutputPanel({
           >Illustration</button>
           <button
             type="button"
-            onClick={() => setTab('injury')}
+            onClick={() => { setPicture(null); setTab('injury'); }}
             className={`pill ${tab === 'injury' ? 'pill-active' : ''}`}
           >3D pictures</button>
         </div>
@@ -84,6 +87,12 @@ export default function OutputPanel({
           >download</button>
         )}
       </div>
+
+      {tab !== 'injury' && condition.trim() && (
+        <Suspense fallback={null}>
+          <ShowPicture condition={condition} onPick={(p) => { setPicture(p); setTab('injury'); }} />
+        </Suspense>
+      )}
 
       {tab === 'preview' && (
         <>
@@ -145,7 +154,11 @@ export default function OutputPanel({
         </>
       )}
 
-      {tab === 'injury' && <InjurySetup language={language} />}
+      {tab === 'injury' && (
+        <Suspense fallback={<p className="text-sm text-steel">Loading…</p>}>
+          <InjurySetup key={picture && `${picture.id} ${picture.text}`} language={language} start={picture} />
+        </Suspense>
+      )}
 
       {tab === 'image' && (
         <div className="aspect-square w-full bg-bg/60 border border-hairline rounded-lg flex items-center justify-center overflow-hidden">

@@ -2,17 +2,19 @@
 import * as ankle from './ankle-words.js';
 import * as stone from './stone-words.js';
 import * as pregnancy from './pregnancy-words.js';
+import { TOPICS } from './topics/index.js';
 
-export const PICTURES = { ankle, stone, pregnancy };
+// Three pictures read a report. The rest are topics, all drawn the same way.
+export const PICTURES = { ankle, stone, pregnancy, ...Object.fromEntries(TOPICS.map((topic) => [topic.id, topic])) };
 
 export const UI = {
   en: {
     back: 'Back', next: 'Next', done: 'Again', close: 'Close', listen: 'Listen', stop: 'Stop',
-    turn: 'Drag to turn', failed: 'The 3D picture did not load.', right: 'Your right', left: 'Your left',
+    draft: 'Draft. Not ready for patients.', turn: 'Drag to turn', failed: 'The 3D picture did not load.', right: 'Your right', left: 'Your left',
   },
   es: {
     back: 'Atrás', next: 'Siguiente', done: 'Otra vez', close: 'Cerrar', listen: 'Escuchar', stop: 'Parar',
-    turn: 'Arrastre para girar', failed: 'La imagen 3D no se pudo cargar.', right: 'Su derecha', left: 'Su izquierda',
+    draft: 'Borrador. No está listo para pacientes.', turn: 'Arrastre para girar', failed: 'La imagen 3D no se pudo cargar.', right: 'Su derecha', left: 'Su izquierda',
   },
 };
 

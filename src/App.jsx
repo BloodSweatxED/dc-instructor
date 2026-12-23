@@ -185,6 +185,7 @@ export default function App() {
             redactionMeta={redactionMeta}
           />
           <OutputPanel
+            condition={condition}
             instructions={instructions}
             setInstructions={setInstructions}
             image={image}

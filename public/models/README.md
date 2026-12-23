@@ -22,3 +22,26 @@ The credit line in the app has to stay wherever the model is shown.
 
 The kidney stone and the pregnancy are our own drawings. The stone is drawn at
 its reported size. The pregnancy is not to scale.
+
+## The ten `body-*.glb` files
+
+One file per body region, built by `scripts/build-body-models.py` from:
+
+| Source | License | Used for |
+|---|---|---|
+| BodyParts3D, (c) The Database Center for Life Science | [CC BY-SA 2.1 Japan](https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en) | Bones, skin, most organs |
+| [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy), as adapted by [Live Anatomy Atlas](https://github.com/musi27/live-anatomy-atlas) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Ligaments, nerves, small vessels |
+| [OpenEar](https://doi.org/10.1038/sdata.2018.297), Sieber and others, 2019, by way of Live Anatomy Atlas | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Eardrum, ear bones, inner ear |
+| [Brain for Blender](https://brainder.org/research/brain-for-blender/), Anderson M. Winkler, by way of Z-Anatomy | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | Surface of the brain |
+
+Changes: cropped by region, scaled to line up, simplified, smoothed, recolored,
+and compressed. These files are shared under CC BY-SA 4.0. The credit line in
+the app has to stay wherever they are shown.
+
+Two things to settle before launch. The share-alike licenses cover these files
+and anything adapted from them. Z-Anatomy also asks apps that use its models to
+share their code under CC BY-SA.
+
+The ear canal, the space behind the eardrum, the tonsils, the block of skin, and
+everything that shows what is wrong (breaks, clots, stones, swelling) are our own
+drawings. They are not to scale.

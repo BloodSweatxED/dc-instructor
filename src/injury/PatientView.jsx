@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PICTURES, UI, clipName, spokenLines } from './content.js';
 import { createAnkle } from './ankle-scene.js';
+import { createBody } from './body-scene.js';
+import { createSkin } from './skin-scene.js';
 import { createStone } from './stone-scene.js';
 import { createWomb } from './womb-scene.js';
 import Icon from './icons.jsx';
@@ -9,16 +11,24 @@ import './injury.css';
 const clipFile = (name) => `/voice/${name}.mp3`;
 
 const SCENES = { ankle: createAnkle, stone: createStone, pregnancy: createWomb };
-const MODELS = { ankle: '/models/right-ankle.glb', stone: '/models/belly.glb', pregnancy: '/models/belly.glb' };
+const MODELS = { ankle: 'right-ankle', stone: 'belly', pregnancy: 'belly' };
 
-const loadModel = (kind) => fetch(MODELS[kind]).then((r) => {
+const loadModel = (name) => fetch(`/models/${name}.glb`).then((r) => {
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.arrayBuffer();
 });
 
+// Draws the picture. The older three have their own scene, topics share two.
+function draw(host, kind, options, getModel, rest) {
+  const { picture, region } = PICTURES[kind];
+  if (!picture) return SCENES[kind](host, { ...options, model: getModel(MODELS[kind]), ...rest });
+  if (region === 'skin') return createSkin(host, { picture: picture(options), ...rest });
+  return createBody(host, { model: getModel(`body-${region}`), side: options.side, picture: { region, ...picture(options) }, ...rest });
+}
+
 // Full screen, for the clinician to hold up at the bedside. `kind` picks the
 // picture, and `options` are the clinician's choices for it.
-export default function PatientView({ kind, options, startLang = 'en', getModel = loadModel, getClip = clipFile, onClose }) {
+export default function PatientView({ kind, options, draft, startLang = 'en', getModel = loadModel, getClip = clipFile, onClose }) {
   const [lang, setLang] = useState(startLang);
   const [index, setIndex] = useState(0);
   const [status, setStatus] = useState('loading');
@@ -46,15 +56,13 @@ export default function PatientView({ kind, options, startLang = 'en', getModel 
 
   useEffect(() => {
     let gone = false;
-    SCENES[kind](host.current, {
-      ...options,
-      model: getModel(kind),
+    draw(host.current, kind, options, getModel, {
       still,
       onTap: (hit) => { if (quiz.current) setAnswer(hit ? 'yes' : 'no'); },
       // Runs every frame, so it writes to the page directly.
       onMove: ({ x, y, roll, facing }) => {
         if (roll !== undefined && slider.current) slider.current.value = roll;
-        if (facing !== undefined && sides.current) sides.current.className = facing > 0 ? 'sides' : 'sides turned';
+        if (facing !== undefined && sides.current) sides.current.className = ['sides turned', 'sides off', 'sides'][Math.sign(facing) + 1];
         if (x !== undefined && label.current) {
           const { clientWidth: w, clientHeight: h } = host.current;
           label.current.style.translate = `${x * w}px ${y * h}px`;
@@ -130,6 +138,7 @@ export default function PatientView({ kind, options, startLang = 'en', getModel 
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           {speaking ? ui.stop : ui.listen}
         </button>
+        {draft && <p className="draft">{ui.draft}</p>}
         <button type="button" className="close" aria-label={ui.close} onClick={() => dialog.current.close()}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
         </button>
@@ -139,7 +148,7 @@ export default function PatientView({ kind, options, startLang = 'en', getModel 
         <div ref={host} className="model" role="img" aria-label={t.model} />
         {status !== 'ready' && <p className="status" role="status">{status === 'failed' ? ui.failed : t.loading}</p>}
         {status === 'ready' && tag && <div ref={label} className="tag"><b>{tag.title}</b>{tag.name && <span>{tag.name}</span>}</div>}
-        {status === 'ready' && kind !== 'ankle' && <div ref={sides} className="sides"><span>{ui.right}</span><span>{ui.left}</span></div>}
+        {status === 'ready' && <div ref={sides} className="sides off"><span>{ui.right}</span><span>{ui.left}</span></div>}
         {status === 'ready' && step.look.roll && (
           <label className="roll">
             {t.roll}
@@ -157,7 +166,7 @@ export default function PatientView({ kind, options, startLang = 'en', getModel 
         {step.choices && (
           <ul className="calm">
             {step.choices.map((choice) => (
-              <li key={choice.icon}>
+              <li key={choice.text}>
                 <button type="button" onClick={() => { hush(); setAnswer(choice.right ? 'yes' : 'no'); }}><Icon name={choice.icon} />{choice.text}</button>
               </li>
             ))}
@@ -166,7 +175,7 @@ export default function PatientView({ kind, options, startLang = 'en', getModel 
         {step.items && (
           <ul className={step.calm ? 'calm' : ''}>
             {step.items.map((item, i) => (
-              <li key={item.icon}>
+              <li key={item.text}>
                 {step.signs
                   ? <button type="button" aria-pressed={sign === i} onClick={() => { setSign(i); setHeld(true); }}><Icon name={item.icon} />{item.text}</button>
                   : <><Icon name={item.icon} />{item.text}</>}

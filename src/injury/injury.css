@@ -14,6 +14,7 @@
 .injury header { grid-area: head; display: flex; flex-wrap: wrap; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 16px 6px; }
 .injury header > div { display: flex; }
 .injury header .close { margin-left: auto; }
+.injury .draft { margin: 0; align-self: center; padding: 6px 10px; border-radius: 8px; background: #ffd27a; color: #10222f; font-size: 14px; font-weight: 700; }
 .injury button {
   min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px;
   background: transparent; color: #fff; font: 600 16px/1.2 inherit; font-family: inherit; cursor: pointer;
@@ -40,13 +41,14 @@
 .injury .tag b { display: block; font-size: 19px; }
 .injury .tag::after {
   content: ''; position: absolute; left: -26px; top: 92px; width: 62px; height: 3px; border-radius: 2px;
-  background: #fff; transform-origin: 0 50%; rotate: -52deg;
+  background: #fff; box-shadow: 0 0 0 1px rgb(16 34 47 / 0.55); transform-origin: 0 50%; rotate: -52deg;
 }
 .injury .tag.flip { margin-left: -26px; transform: translateX(-100%); }
 .injury .tag.flip::after { left: auto; right: -26px; transform-origin: 100% 50%; rotate: 52deg; }
 .injury .sides { position: absolute; inset: 6px 10px auto; display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; color: #c5d6e3; pointer-events: none; }
 .injury .sides span { padding: 2px 8px; border-radius: 8px; background: rgb(16 34 47 / 0.8); }
 .injury .sides.turned { flex-direction: row-reverse; }
+.injury .sides.off { visibility: hidden; }
 .injury .roll {
   position: absolute; bottom: 8px; left: 50%; translate: -50% 0; width: min(320px, 84%);
   display: grid; gap: 2px; text-align: center; font-size: 16px; font-weight: 600;
@@ -78,6 +80,19 @@
   .injury header button { gap: 5px; padding-inline: 9px; font-size: 15px; }
   .injury nav { padding-inline: 14px; }
   .injury .dots { gap: 4px; }
+}
+/* Short phones: tighter lists, so every line fits without scrolling. */
+@media (max-height: 760px) and (max-width: 699px) {
+  .injury section { padding-top: 8px; max-height: 60dvh; }
+  .injury h2 { margin-bottom: 4px; font-size: 26px; }
+  .injury section p { margin-bottom: 4px; font-size: 19px; line-height: 1.28; }
+  .injury ul { gap: 5px; margin-top: 6px; }
+  .injury li, .injury li button { font-size: 17px; line-height: 1.2; gap: 12px; }
+  .injury li button { padding: 3px 12px; }
+  .injury li svg { width: 38px; height: 38px; }
+  .injury li button svg { width: 34px; height: 34px; }
+  .injury nav { padding-block: 8px max(10px, env(safe-area-inset-bottom)); }
+  .injury nav button { min-height: 50px; }
 }
 @media (min-width: 860px), (orientation: landscape) and (min-width: 700px) {
   .injury[open] { grid-template: 'head head' auto 'words stage' minmax(0, 1fr) 'nav stage' auto / minmax(340px, 40%) minmax(0, 1fr); }
