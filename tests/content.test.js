@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TEXT, buildSteps, spoken } from '../src/injury/content.js';
+import { readdirSync } from 'node:fs';
+import { TEXT, allLines, buildSteps, clipName, spokenLines } from '../src/injury/content.js';
+
+const spoken = (step) => spokenLines(step).map((s) => (/[.?!]$/.test(s) ? s : `${s}.`)).join(' ');
 
 const syllables = (w) => Math.max(1, (w.toLowerCase().replace(/(?:[^laeiouy]es|[^laeiouytd]ed|[^laeiouy]e)$/, '').match(/[aeiouy]+/g) || []).length);
 function grade(text) { // Flesch-Kincaid
@@ -32,4 +35,10 @@ test('"no broken bones" appears only when the report rules a fracture out', () =
     assert.ok(all(true).includes(TEXT[lang].clear));
     assert.ok(!all(false).includes(TEXT[lang].clear));
   }
+});
+
+test('every line has a recording, and no recording is left over', () => {
+  const files = readdirSync(new URL('../public/voice/', import.meta.url)).filter((f) => f.endsWith('.mp3')).sort();
+  const wanted = ['en', 'es'].flatMap((lang) => allLines(lang).map((s) => `${clipName(lang, s)}.mp3`)).sort();
+  assert.deepEqual(files, wanted, 'The wording changed. Run scripts/record-voice.py.');
 });

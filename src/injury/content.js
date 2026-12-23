@@ -6,10 +6,9 @@
 
 export const TEXT = {
   en: {
-    speech: 'en-US',
     ui: {
       back: 'Back', next: 'Next', done: 'Again', close: 'Close', listen: 'Listen', stop: 'Stop',
-      noVoice: 'This device has no voice for this language', roll: 'Roll the foot', turn: 'Drag to turn',
+      roll: 'Roll the foot', turn: 'Drag to turn',
       model: '3D model of an ankle. Drag to turn it.', loading: 'Loading the 3D ankle',
       failed: 'The 3D picture did not load.',
     },
@@ -37,10 +36,9 @@ export const TEXT = {
     yes: 'Yes. That is the strap that got hurt.', no: 'Not there. Look on the inside of your ankle.',
   },
   es: {
-    speech: 'es-US',
     ui: {
       back: 'Atrás', next: 'Siguiente', done: 'Otra vez', close: 'Cerrar', listen: 'Escuchar', stop: 'Parar',
-      noVoice: 'Este dispositivo no tiene voz para este idioma', roll: 'Doblar el pie', turn: 'Arrastre para girar',
+      roll: 'Doblar el pie', turn: 'Arrastre para girar',
       model: 'Modelo 3D de un tobillo. Arrastre para girarlo.', loading: 'Cargando el tobillo en 3D',
       failed: 'La imagen 3D no se pudo cargar.',
     },
@@ -103,5 +101,21 @@ export function buildSteps({ side, severity, weight, bonesClear }, lang) {
   ];
 }
 
-export const spoken = (step) => [step.title, ...step.say, ...(step.items || []).map((i) => i.text)]
-  .map((s) => (/[.?!]$/.test(s) ? s : `${s}.`)).join(' ');
+// What Listen reads aloud, one recording per line.
+export const spokenLines = (step) => [step.title, ...step.say, ...(step.items || []).map((i) => i.text)];
+
+// Every line that can be read aloud in a language, for the recording script.
+export function allLines(lang) {
+  const found = new Set([TEXT[lang].yes, TEXT[lang].no]);
+  for (const side of ['right', 'left']) for (const severity of ['off', 'mild', 'moderate', 'severe']) for (const weight of ['asTolerated', 'none']) {
+    for (const step of buildSteps({ side, severity, weight, bonesClear: true }, lang)) spokenLines(step).forEach((s) => found.add(s));
+  }
+  return [...found];
+}
+
+// A recording is named after its words, so changed words never play an old one.
+export function clipName(lang, line) {
+  let h = 0x811c9dc5;
+  for (const c of line) h = Math.imul(h ^ c.codePointAt(0), 0x01000193) >>> 0;
+  return `${lang}-${h.toString(16).padStart(8, '0')}`;
+}

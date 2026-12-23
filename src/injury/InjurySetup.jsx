@@ -31,7 +31,7 @@ function Pills({ label, options, value, onChange, note }) {
   );
 }
 
-export default function InjurySetup({ language, sample = '', getModel }) {
+export default function InjurySetup({ language, sample = '', getModel, getClip }) {
   const [report, setReport] = useState(sample);
   const [picked, setPicked] = useState(null); // side chosen by hand
   const [severity, setSeverity] = useState('off');
@@ -113,7 +113,7 @@ export default function InjurySetup({ language, sample = '', getModel }) {
       <Suspense fallback={null}>
         <PatientView
           side={side} severity={severity} weight={weight} bonesClear={found?.bones === 'clear'}
-          startLang={language === 'Spanish' ? 'es' : 'en'} getModel={getModel} onClose={() => setOpen(false)}
+          startLang={language === 'Spanish' ? 'es' : 'en'} getModel={getModel} getClip={getClip} onClose={() => setOpen(false)}
         />
       </Suspense>
     )}

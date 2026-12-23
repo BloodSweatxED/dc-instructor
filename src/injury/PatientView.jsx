@@ -1,24 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { TEXT, buildSteps, spoken } from './content.js';
+import { TEXT, buildSteps, clipName, spokenLines } from './content.js';
 import { createAnkle } from './scene.js';
 import Icon from './icons.jsx';
 import './injury.css';
 
-const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
-
-// Voices load late in some browsers, so listen for them.
-function useVoice(tag) {
-  const [voices, setVoices] = useState(() => (canSpeak ? speechSynthesis.getVoices() : []));
-  useEffect(() => {
-    if (!canSpeak) return undefined;
-    const update = () => setVoices(speechSynthesis.getVoices());
-    update();
-    speechSynthesis.addEventListener?.('voiceschanged', update);
-    return () => speechSynthesis.removeEventListener?.('voiceschanged', update);
-  }, []);
-  const same = (v, t) => v.lang.replace('_', '-').toLowerCase().startsWith(t);
-  return voices.find((v) => same(v, tag.toLowerCase())) || voices.find((v) => same(v, tag.slice(0, 2))) || null;
-}
+const clipFile = (name) => `/voice/${name}.mp3`;
 
 const loadModel = () => fetch('/models/right-ankle.glb').then((r) => {
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -26,7 +12,7 @@ const loadModel = () => fetch('/models/right-ankle.glb').then((r) => {
 });
 
 // Full screen, for the clinician to hold up at the bedside.
-export default function PatientView({ side, severity, weight, bonesClear, startLang = 'en', getModel = loadModel, onClose }) {
+export default function PatientView({ side, severity, weight, bonesClear, startLang = 'en', getModel = loadModel, getClip = clipFile, onClose }) {
   const [lang, setLang] = useState(startLang);
   const [index, setIndex] = useState(0);
   const [status, setStatus] = useState('loading');
@@ -41,11 +27,11 @@ export default function PatientView({ side, severity, weight, bonesClear, startL
   const slider = useRef(null);
   const ankle = useRef(null);
   const quiz = useRef(false);
+  const player = useRef(null);
 
   const t = TEXT[lang];
   const steps = useMemo(() => buildSteps({ side, severity, weight, bonesClear }, lang), [side, severity, weight, bonesClear, lang]);
   const step = steps[index];
-  const voice = useVoice(t.speech);
   const still = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
 
   useEffect(() => { dialog.current.showModal(); }, []);
@@ -85,8 +71,8 @@ export default function PatientView({ side, severity, weight, bonesClear, startL
     return () => clearInterval(id);
   }, [step.signs, step.items?.length, held, still]);
 
-  const hush = () => { if (canSpeak) speechSynthesis.cancel(); setSpeaking(false); };
-  useEffect(() => hush, []);
+  const hush = () => { player.current?.pause(); player.current = null; setSpeaking(false); };
+  useEffect(() => () => player.current?.pause(), []);
 
   const goTo = (i) => { hush(); setAnswer(null); setSign(0); setHeld(false); setIndex(i); };
   const last = index === steps.length - 1;
@@ -95,14 +81,20 @@ export default function PatientView({ side, severity, weight, bonesClear, startL
 
   const listen = () => {
     if (speaking) { hush(); return; }
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(answer ? t[answer] : spoken(step));
-    u.voice = voice;
-    u.lang = voice.lang;
-    u.rate = 0.9;
-    u.onend = u.onerror = () => setSpeaking(false);
+    // One player for all the lines: phones only trust the one that was tapped.
+    const audio = new Audio();
+    const queue = answer ? [t[answer]] : spokenLines(step);
+    const stop = () => { if (player.current === audio) hush(); };
+    const play = () => {
+      if (player.current !== audio) return;
+      if (!queue.length) { stop(); return; }
+      audio.src = getClip(clipName(lang, queue.shift()));
+      audio.play().catch(stop);
+    };
+    audio.onended = play;
+    player.current = audio;
     setSpeaking(true);
-    speechSynthesis.speak(u);
+    play();
   };
 
   const onKeyDown = (e) => {
@@ -121,12 +113,10 @@ export default function PatientView({ side, severity, weight, bonesClear, startL
             <button key={id} type="button" lang={id} aria-pressed={lang === id} onClick={() => { hush(); setLang(id); }}>{name}</button>
           ))}
         </div>
-        {canSpeak && (
-          <button type="button" onClick={listen} disabled={!voice} title={voice ? undefined : t.ui.noVoice} aria-pressed={speaking}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-            {speaking ? t.ui.stop : t.ui.listen}
-          </button>
-        )}
+        <button type="button" onClick={listen} aria-pressed={speaking}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+          {speaking ? t.ui.stop : t.ui.listen}
+        </button>
         <button type="button" className="close" aria-label={t.ui.close} onClick={() => dialog.current.close()}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
         </button>

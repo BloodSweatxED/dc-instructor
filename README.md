@@ -60,6 +60,7 @@ The **3D injury** tab opens a full-screen 3D ankle to hold up at the bedside. It
 
 - `src/injury/report.js` reads a pasted X-ray report in the browser. Nothing is sent or stored. It finds the side, swelling, and any possible fracture or widened joint. A possible fracture holds the patient view until the clinician confirms, and "no broken bones" shows only when the report rules a fracture out.
 - `src/injury/content.js` holds the patient words in English and Spanish. A test keeps the English at or below 6th grade. **Both still need clinical review, and the Spanish needs a qualified translator.**
+- `public/voice/` holds the read-aloud recordings, one per line, made with the open Kokoro voice model (Apache 2.0). After changing any wording, run `scripts/record-voice.py`. A test fails if a line has no recording.
 - `src/injury/scene.js` draws the model with three.js. It loads only when the view is opened.
 - `scripts/build-ankle-model.py` rebuilds the model. The bones and skin come from BodyParts3D (CC BY-SA 2.1 Japan). Keep the credit line. See `public/models/README.md`.
 
