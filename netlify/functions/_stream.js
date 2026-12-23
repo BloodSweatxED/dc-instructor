@@ -1,4 +1,4 @@
-// Shared streaming for generate.js and translate.js. Turns the Anthropic SSE
+// Shared streaming for generate.js, translate.js, and read-report.js. Turns the Anthropic SSE
 // stream into NDJSON events: meta, flag, chunk, done.
 
 const FLAG_PREFIX = 'CHECK:';
@@ -36,7 +36,7 @@ export function createFlagSplitter() {
   };
 }
 
-export function callClaude({ apiKey, system, content }) {
+export function callClaude({ apiKey, system, content, outputConfig }) {
   return fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
@@ -50,6 +50,7 @@ export function callClaude({ apiKey, system, content }) {
       max_tokens: 16000,
       stream: true,
       system,
+      ...(outputConfig && { output_config: outputConfig }),
       messages: [{ role: 'user', content }],
     }),
   });

@@ -2,11 +2,9 @@
 // right foot, and a left foot is its mirror image. For a right foot, +x is the
 // inner side, +y is up, and +z points at the toes.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLASS, chase, createStage, fadeTop, smooth } from './stage.js';
 import shapes from './ankle-shapes.json';
 
-const BG = 0x10222f;
 const SPOT = new THREE.Vector3(24, -2, 2); // middle of the ligament
 const PIVOT = new THREE.Vector3(-8, 0, -2); // the foot rolls around this
 const ROLL = -27 * (Math.PI / 180); // past what is real, so it reads from across a bed
@@ -22,43 +20,6 @@ const VIEWS = {
   calf: { dir: [1, 0.15, -0.55], at: [0, 70, 0], r: 150 },
 };
 const REST = { skin: 1, hurt: 0, redness: 0, swell: 0, tear: 0, ice: 0, lift: 0, brace: 0, toes: 0, calf: 0, roll: 0 };
-
-const smooth = (a, b, x) => THREE.MathUtils.smoothstep(x, a, b);
-
-// Fades a part out toward the cut at the top of the leg, by its resting shape.
-function fadeTop(material, from, to, extra = {}) {
-  material.transparent = true;
-  // Without its own key, three.js would reuse one part's shader for another.
-  material.customProgramCacheKey = () => JSON.stringify([from, to, extra.color, extra.alpha]);
-  material.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, extra.uniforms);
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\nattribute vec3 rest; varying vec3 vRest;\n${extra.vertexHead || ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRest = rest;\n${extra.vertex || ''}`);
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vRest;\n${extra.head || ''}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${extra.color || ''}`)
-      .replace('#include <opaque_fragment>', `${extra.alpha || ''}
-        diffuseColor.a *= 1.0 - smoothstep(${from.toFixed(1)}, ${to.toFixed(1)}, vRest.y);
-        #include <opaque_fragment>`);
-  };
-  return material;
-}
-
-function plainGeometry(mesh) {
-  // The file stores compact integers. Unpack them so they can be deformed.
-  mesh.updateWorldMatrix(true, false);
-  const from = mesh.geometry.attributes.position;
-  const v = new THREE.Vector3();
-  const xyz = new Float32Array(from.count * 3);
-  for (let i = 0; i < from.count; i++) v.fromBufferAttribute(from, i).applyMatrix4(mesh.matrixWorld).toArray(xyz, i * 3);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(xyz, 3));
-  g.setAttribute('rest', new THREE.BufferAttribute(xyz.slice(), 3));
-  g.setIndex(mesh.geometry.index);
-  g.computeVertexNormals();
-  return g;
-}
 
 /* ---------- ligament ---------- */
 
@@ -214,23 +175,9 @@ function makePillow() {
 /* ---------- the scene ---------- */
 
 export async function createAnkle(host, { model, side, still, onTap, onMove }) {
-  const gltf = await new GLTFLoader().parseAsync(await model, '');
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.setClearColor(BG);
-  host.append(renderer.domElement);
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(28, 1, 10, 4000);
-  scene.add(new THREE.HemisphereLight(0xe9f4ff, 0x33414d, 1.5));
-  const key = new THREE.DirectionalLight(0xfff1dd, 2.6);
-  const rim = new THREE.DirectionalLight(0x8fd0ff, 1.5);
-  key.position.set(1, 1.5, 1.2);
-  rim.position.set(-1, 0.6, -1);
-  camera.add(key, rim); // the lit side always faces the patient
-  scene.add(camera);
-
   const flip = side === 'left' ? -1 : 1;
+  const stage = await createStage(host, { model, views: VIEWS, start: 'inside', still, flip });
+  const { parts, scene, camera, controls } = stage;
   const mirror = new THREE.Group();
   mirror.scale.x = flip;
   const body = new THREE.Group();
@@ -238,8 +185,6 @@ export async function createAnkle(host, { model, side, still, onTap, onMove }) {
   scene.add(mirror);
 
   /* bones */
-  const parts = {};
-  gltf.scene.traverse((o) => { if (o.isMesh) parts[o.name] = plainGeometry(o); });
   const bone = fadeTop(new THREE.MeshStandardMaterial({ color: 0xdcc59b, roughness: 0.72 }), 168, 218);
   const tendon = fadeTop(new THREE.MeshStandardMaterial({ color: 0xb98d84, roughness: 0.6 }), 90, 146);
   const talus = new THREE.Group();
@@ -282,9 +227,7 @@ export async function createAnkle(host, { model, side, still, onTap, onMove }) {
     color: `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.83, 0.07, 0.06), clamp(vZone.x * uRed * 0.85, 0.0, 0.85));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.17, 0.55), vZone.y * uToes * 0.8);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.83, 0.07, 0.06), vZone.z * uCalf * 0.75);`,
-    // Glassy skin: clear where it faces you, solid at the outline.
-    alpha: `float edge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.0);
-      diffuseColor.a = mix(diffuseColor.a, 1.0, edge * 0.85);`,
+    alpha: GLASS,
   });
   const skinDepth = fadeTop(new THREE.MeshBasicMaterial({ colorWrite: false }), 172, 222);
   const depthMesh = new THREE.Mesh(skin, skinDepth);
@@ -331,29 +274,6 @@ export async function createAnkle(host, { model, side, still, onTap, onMove }) {
   body.add(towel, pack);
   mirror.add(pillow);
 
-  /* camera */
-  const controls = new OrbitControls(camera, renderer.domElement);
-  Object.assign(controls, { enablePan: false, enableDamping: !still, dampingFactor: 0.08, minDistance: 180, maxDistance: 1600, rotateSpeed: 0.8 });
-  let flight = null;
-  controls.addEventListener('start', () => { flight = null; });
-  const place = (name) => {
-    const { dir, at, r } = VIEWS[name];
-    const target = new THREE.Vector3(at[0] * flip, at[1], at[2]);
-    const half = Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, camera.aspect);
-    const position = new THREE.Vector3(dir[0] * flip, dir[1], dir[2]).normalize().multiplyScalar(r / half).add(target);
-    return { target, position };
-  };
-  let view = 'inside';
-  const go = (name, jump = false) => {
-    view = name;
-    const to = place(name);
-    if (jump || still) {
-      controls.target.copy(to.target); camera.position.copy(to.position); flight = null;
-    } else {
-      flight = { to, t: 0, from: { target: controls.target.clone(), position: camera.position.clone() } };
-    }
-  };
-
   /* state: `now` chases `goal` */
   const now = { ...REST };
   let goal = { ...REST };
@@ -392,14 +312,8 @@ export async function createAnkle(host, { model, side, still, onTap, onMove }) {
 
   const calm = new THREE.Color(0xe8f3fb); const angry = new THREE.Color(0xf0281c); const color = new THREE.Color();
   const labelAt = new THREE.Vector3();
-  let last = performance.now();
-  let frame = 0;
 
-  function draw(time) {
-    frame = requestAnimationFrame(draw);
-    const dt = Math.min(0.05, (time - last) / 1000);
-    last = time;
-
+  function draw(dt, time) {
     if (roll === 'play') {
       // Two slow rolls, a pause at the worst point, then rest.
       rollClock += dt;
@@ -408,13 +322,8 @@ export async function createAnkle(host, { model, side, still, onTap, onMove }) {
       if (c >= 2) roll = null;
       onMove?.({ roll: goal.roll });
     }
-    for (const k in now) {
-      const d = goal[k] - now[k];
-      if (!d) continue;
-      const step = still ? 1 : 1 - Math.exp(-dt * (k === 'roll' ? 14 : (k === 'hurt' || k === 'swell') ? pace : 4));
-      now[k] = Math.abs(d) < 0.002 ? goal[k] : now[k] + d * step;
-      if (k !== 'skin' && k !== 'brace' && k !== 'lift' && k !== 'ice' && k !== 'toes') stale = true;
-    }
+    const moved = chase(now, goal, (k) => (still ? 1 : 1 - Math.exp(-dt * (k === 'roll' ? 14 : (k === 'hurt' || k === 'swell') ? pace : 4))));
+    if (moved.some((k) => !['skin', 'brace', 'lift', 'ice', 'toes'].includes(k))) stale = true;
     if (stale) { shape(); stale = false; }
 
     const strain = Math.max(now.hurt, now.roll * 0.85);
@@ -436,74 +345,29 @@ export async function createAnkle(host, { model, side, still, onTap, onMove }) {
     }
     pack.position.x = towel.position.x = (1 - now.ice) * 60;
     body.rotation.x = now.lift * -98 * (Math.PI / 180);
-
-    if (flight) {
-      flight.t = Math.min(1, flight.t + dt / 1.1);
-      const e = smooth(0, 1, flight.t);
-      controls.target.lerpVectors(flight.from.target, flight.to.target, e);
-      camera.position.lerpVectors(flight.from.position, flight.to.position, e);
-      if (flight.t === 1) flight = null;
-    }
-    controls.update();
-    renderer.render(scene, camera);
-
-    if (label) {
-      labelAt.copy(SPOT).x += 4;
-      body.localToWorld(labelAt).project(camera);
-      onMove?.({ x: (labelAt.x + 1) / 2, y: (1 - labelAt.y) / 2 });
-    }
   }
 
-  const fit = () => {
-    const { clientWidth: w, clientHeight: h } = host;
-    if (!w || !h) return;
-    renderer.setSize(w, h);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    go(view, true);
-  };
-  const resize = new ResizeObserver(fit);
-  resize.observe(host);
-  fit();
-  frame = requestAnimationFrame(draw);
-
-  /* taps, told apart from drags */
-  const ray = new THREE.Raycaster();
-  let down = null;
-  const onDown = (e) => { down = [e.clientX, e.clientY]; };
-  const onUp = (e) => {
-    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return;
-    const box = renderer.domElement.getBoundingClientRect();
-    const point = new THREE.Vector2(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2);
-    ray.setFromCamera(point, camera);
-    const hit = ray.intersectObject(skinMesh)[0];
-    if (!hit) return;
-    const local = body.worldToLocal(hit.point.clone());
+  stage.run(draw, () => {
+    if (label) onMove?.(stage.toScreen(body, labelAt.set(SPOT.x + 4, SPOT.y, SPOT.z)));
+  });
+  stage.onTap(skinMesh, (point) => {
+    const local = body.worldToLocal(point);
     onTap?.(local.x > 5 && ligament.points.some((s) => s.distanceTo(local) < 20));
-  };
-  renderer.domElement.addEventListener('pointerdown', onDown);
-  renderer.domElement.addEventListener('pointerup', onUp);
+  });
 
   return {
     // Moves the model to a new picture. See `look` in content.js.
-    show({ view: name, skinFrom, slow, label: withLabel, roll: rolls, quiz, ...look }) {
+    show({ view: name, skinFrom, slow, tag, roll: rolls, quiz, ...look }) {
       goal = { ...REST, ...look };
       if (skinFrom !== undefined && !still) now.skin = skinFrom;
       pace = slow ? 0.55 : 4;
-      label = !!withLabel;
+      label = !!tag;
       roll = rolls ? (still ? 1 : 'play') : null;
       if (typeof roll === 'number') goal.roll = roll;
       rollClock = 0;
-      go(name);
+      stage.go(name);
     },
     setRoll(value) { roll = value; goal.roll = value; },
-    dispose() {
-      cancelAnimationFrame(frame);
-      resize.disconnect();
-      controls.dispose();
-      scene.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
-      renderer.dispose();
-      renderer.domElement.remove();
-    },
+    dispose: stage.dispose,
   };
 }

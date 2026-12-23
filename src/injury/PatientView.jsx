@@ -1,18 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { TEXT, buildSteps, clipName, spokenLines } from './content.js';
-import { createAnkle } from './scene.js';
+import { PICTURES, UI, clipName, spokenLines } from './content.js';
+import { createAnkle } from './ankle-scene.js';
+import { createStone } from './stone-scene.js';
+import { createWomb } from './womb-scene.js';
 import Icon from './icons.jsx';
 import './injury.css';
 
 const clipFile = (name) => `/voice/${name}.mp3`;
 
-const loadModel = () => fetch('/models/right-ankle.glb').then((r) => {
+const SCENES = { ankle: createAnkle, stone: createStone, pregnancy: createWomb };
+const MODELS = { ankle: '/models/right-ankle.glb', stone: '/models/belly.glb', pregnancy: '/models/belly.glb' };
+
+const loadModel = (kind) => fetch(MODELS[kind]).then((r) => {
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.arrayBuffer();
 });
 
-// Full screen, for the clinician to hold up at the bedside.
-export default function PatientView({ side, severity, weight, bonesClear, startLang = 'en', getModel = loadModel, getClip = clipFile, onClose }) {
+// Full screen, for the clinician to hold up at the bedside. `kind` picks the
+// picture, and `options` are the clinician's choices for it.
+export default function PatientView({ kind, options, startLang = 'en', getModel = loadModel, getClip = clipFile, onClose }) {
   const [lang, setLang] = useState(startLang);
   const [index, setIndex] = useState(0);
   const [status, setStatus] = useState('loading');
@@ -25,12 +31,14 @@ export default function PatientView({ side, severity, weight, bonesClear, startL
   const host = useRef(null);
   const label = useRef(null);
   const slider = useRef(null);
-  const ankle = useRef(null);
+  const sides = useRef(null);
+  const picture = useRef(null);
   const quiz = useRef(false);
   const player = useRef(null);
 
-  const t = TEXT[lang];
-  const steps = useMemo(() => buildSteps({ side, severity, weight, bonesClear }, lang), [side, severity, weight, bonesClear, lang]);
+  const ui = UI[lang];
+  const t = PICTURES[kind].TEXT[lang];
+  const steps = useMemo(() => PICTURES[kind].buildSteps(options, lang), [kind, options, lang]);
   const step = steps[index];
   const still = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
 
@@ -38,38 +46,43 @@ export default function PatientView({ side, severity, weight, bonesClear, startL
 
   useEffect(() => {
     let gone = false;
-    createAnkle(host.current, {
-      model: getModel(),
-      side,
+    SCENES[kind](host.current, {
+      ...options,
+      model: getModel(kind),
       still,
       onTap: (hit) => { if (quiz.current) setAnswer(hit ? 'yes' : 'no'); },
       // Runs every frame, so it writes to the page directly.
-      onMove: ({ x, y, roll }) => {
+      onMove: ({ x, y, roll, facing }) => {
         if (roll !== undefined && slider.current) slider.current.value = roll;
-        if (x !== undefined && label.current) label.current.style.translate = `${x * host.current.clientWidth}px ${y * host.current.clientHeight}px`;
+        if (facing !== undefined && sides.current) sides.current.className = facing > 0 ? 'sides' : 'sides turned';
+        if (x !== undefined && label.current) {
+          const { clientWidth: w, clientHeight: h } = host.current;
+          label.current.style.translate = `${x * w}px ${y * h}px`;
+          label.current.classList.toggle('flip', x * w + 30 + label.current.offsetWidth > w);
+        }
       },
     }).then((a) => {
       if (gone) { a.dispose(); return; }
-      ankle.current = a;
+      picture.current = a;
       setStatus('ready');
     }).catch(() => { if (!gone) setStatus('failed'); });
-    return () => { gone = true; ankle.current?.dispose(); ankle.current = null; };
-  }, [side, still, getModel]);
+    return () => { gone = true; picture.current?.dispose(); picture.current = null; };
+  }, [kind, options, still, getModel]);
 
   // Language is left out on purpose: switching it must not restart the picture.
   useEffect(() => {
     if (status !== 'ready') return;
-    const { look, effects } = steps[index];
-    quiz.current = !!look.quiz;
-    if (look.quiz && answer === 'yes') ankle.current.show({ ...look, view: 'inside', hurt: 1, swell: 1, label: true });
-    else if (!look.quiz || answer === null) ankle.current.show({ ...look, ...effects?.[sign] });
+    const { look, tag, effects, found } = steps[index];
+    quiz.current = !!steps[index].quiz;
+    if (found && answer === 'yes') picture.current.show({ tag: found.tag, ...found.look });
+    else if (answer === null) picture.current.show({ tag, ...look, ...effects?.[sign] });
   }, [status, index, sign, answer]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!step.signs || held || still) return undefined;
-    const id = setInterval(() => setSign((s) => (s + 1) % step.items.length), 3200);
+    const id = setInterval(() => setSign((s) => (s + 1) % step.items.length), step.calm ? 6000 : 3200);
     return () => clearInterval(id);
-  }, [step.signs, step.items?.length, held, still]);
+  }, [step.signs, step.calm, step.items?.length, held, still]);
 
   const hush = () => { player.current?.pause(); player.current = null; setSpeaking(false); };
   useEffect(() => () => player.current?.pause(), []);
@@ -83,7 +96,7 @@ export default function PatientView({ side, severity, weight, bonesClear, startL
     if (speaking) { hush(); return; }
     // One player for all the lines: phones only trust the one that was tapped.
     const audio = new Audio();
-    const queue = answer ? [t[answer]] : spokenLines(step);
+    const queue = answer ? [step.answers[answer]] : spokenLines(step);
     const stop = () => { if (player.current === audio) hush(); };
     const play = () => {
       if (player.current !== audio) return;
@@ -103,7 +116,7 @@ export default function PatientView({ side, severity, weight, bonesClear, startL
     if (e.key === 'ArrowLeft') back();
   };
 
-  const showLabel = status === 'ready' && (step.look.label || answer === 'yes');
+  const tag = answer === 'yes' && step.found ? step.found.tag : step.effects?.[sign]?.tag || step.tag;
 
   return (
     <dialog ref={dialog} className="injury" lang={lang} aria-label={step.title} onClose={onClose} onKeyDown={onKeyDown}>
@@ -115,33 +128,43 @@ export default function PatientView({ side, severity, weight, bonesClear, startL
         </div>
         <button type="button" onClick={listen} aria-pressed={speaking}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-          {speaking ? t.ui.stop : t.ui.listen}
+          {speaking ? ui.stop : ui.listen}
         </button>
-        <button type="button" className="close" aria-label={t.ui.close} onClick={() => dialog.current.close()}>
+        <button type="button" className="close" aria-label={ui.close} onClick={() => dialog.current.close()}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
         </button>
       </header>
 
       <div className="stage" onPointerDown={() => setMoved(true)}>
-        <div ref={host} className="model" role="img" aria-label={t.ui.model} />
-        {status !== 'ready' && <p className="status" role="status">{status === 'failed' ? t.ui.failed : t.ui.loading}</p>}
-        {showLabel && <div ref={label} className="tag"><b>{t.strap}</b><span>{t.strapName}</span></div>}
+        <div ref={host} className="model" role="img" aria-label={t.model} />
+        {status !== 'ready' && <p className="status" role="status">{status === 'failed' ? ui.failed : t.loading}</p>}
+        {status === 'ready' && tag && <div ref={label} className="tag"><b>{tag.title}</b>{tag.name && <span>{tag.name}</span>}</div>}
+        {status === 'ready' && kind !== 'ankle' && <div ref={sides} className="sides"><span>{ui.right}</span><span>{ui.left}</span></div>}
         {status === 'ready' && step.look.roll && (
           <label className="roll">
-            {t.ui.roll}
-            <input ref={slider} type="range" min="0" max="1" step="0.01" defaultValue={still ? 1 : 0} onInput={(e) => ankle.current?.setRoll(Number(e.target.value))} />
+            {t.roll}
+            <input ref={slider} type="range" min="0" max="1" step="0.01" defaultValue={still ? 1 : 0} onInput={(e) => picture.current?.setRoll(Number(e.target.value))} />
           </label>
         )}
-        {status === 'ready' && !moved && index === 0 && <p className="hint">{t.ui.turn}</p>}
+        {status === 'ready' && !moved && index === 0 && <p className="hint">{ui.turn}</p>}
       </div>
 
       <section aria-live="polite">
         <h2>{step.title}</h2>
-        {step.look.quiz && answer
-          ? <p className={answer}>{t[answer]}</p>
+        {answer
+          ? <p className={answer}>{step.answers[answer]}</p>
           : step.say.map((s) => <p key={s}>{s}</p>)}
+        {step.choices && (
+          <ul className="calm">
+            {step.choices.map((choice) => (
+              <li key={choice.icon}>
+                <button type="button" onClick={() => { hush(); setAnswer(choice.right ? 'yes' : 'no'); }}><Icon name={choice.icon} />{choice.text}</button>
+              </li>
+            ))}
+          </ul>
+        )}
         {step.items && (
-          <ul>
+          <ul className={step.calm ? 'calm' : ''}>
             {step.items.map((item, i) => (
               <li key={item.icon}>
                 {step.signs
@@ -154,9 +177,9 @@ export default function PatientView({ side, severity, weight, bonesClear, startL
       </section>
 
       <nav>
-        <button type="button" onClick={back} disabled={index === 0}>{t.ui.back}</button>
+        <button type="button" onClick={back} disabled={index === 0}>{ui.back}</button>
         <div className="dots" aria-hidden="true">{steps.map((s, i) => <i key={s.id} className={i === index ? 'on' : ''} />)}</div>
-        <button type="button" className="go" onClick={next}>{last ? t.ui.done : t.ui.next}</button>
+        <button type="button" className="go" onClick={next}>{last ? ui.done : ui.next}</button>
       </nav>
     </dialog>
   );

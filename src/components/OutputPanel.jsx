@@ -74,7 +74,7 @@ export default function OutputPanel({
             type="button"
             onClick={() => setTab('injury')}
             className={`pill ${tab === 'injury' ? 'pill-active' : ''}`}
-          >3D injury</button>
+          >3D pictures</button>
         </div>
         {tab === 'image' && image && (
           <button

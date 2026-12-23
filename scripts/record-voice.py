@@ -1,6 +1,6 @@
-"""Records the read-aloud clips for the "3D injury" view.
+"""Records the read-aloud clips for the "3D pictures" view.
 
-Run this after changing the wording in src/injury/content.js. Clips are named
+Run this after changing the wording in src/injury/*-words.js. Clips are named
 after their words, so only new lines are recorded and unused ones are removed.
 
   pip install kokoro-onnx soundfile        (also needs node and ffmpeg)

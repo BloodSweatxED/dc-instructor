@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readReport } from '../src/injury/report.js';
+import { readReport } from '../src/injury/ankle-report.js';
 
 const bones = (s) => readReport(`Right ankle. ${s}`).bones;
 const types = (s) => readReport(`Right ankle. ${s}`).alerts.map((a) => a.type);
@@ -29,6 +29,13 @@ test('anything short of that needs a check', () => {
     'A nondisplaced fracture cannot be entirely excluded.', 'No acute fracture. Old healed fracture of the fibula.',
     'Osteochondral lesion of the talar dome.', 'Weber B fx.', 'No swelling. Cortical irregularity of the malleolus.',
   ]) { assert.equal(bones(s), 'check', s); assert.ok(types(s).includes('bone'), s); }
+});
+
+test('a finding on its own line is not covered by the "no" above it', () => {
+  assert.equal(bones('No dislocation\nFibular fracture'), 'check');
+  assert.equal(bones('- No joint effusion\n- nondisplaced fracture of the medial malleolus'), 'check');
+  assert.equal(bones('Fracture: None'), 'clear');
+  assert.equal(bones('No acute fracture\nor dislocation'), 'clear');
 });
 
 test('no mention of a fracture is unknown, never clear', () => {

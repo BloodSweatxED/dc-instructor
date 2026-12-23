@@ -54,15 +54,29 @@ Instructions are always written in English first. The clinician reviews and edit
 
 `src/lib/languages.js` controls which languages are live. Move one from `pending` to `live` only after a qualified translator approves sample instructions. The server rejects any language that isn't live.
 
-## 3D injury view (prototype)
+## 3D pictures (prototype)
 
-The **3D injury** tab opens a full-screen 3D ankle to hold up at the bedside. It covers one injury so far: an eversion injury with an inner ankle (deltoid ligament) sprain.
+The **3D pictures** tab opens a full-screen 3D picture to hold up at the bedside. It covers three things so far:
 
-- `src/injury/report.js` reads a pasted X-ray report in the browser. Nothing is sent or stored. It finds the side, swelling, and any possible fracture or widened joint. A possible fracture holds the patient view until the clinician confirms, and "no broken bones" shows only when the report rules a fracture out.
-- `src/injury/content.js` holds the patient words in English and Spanish. A test keeps the English at or below 6th grade. **Both still need clinical review, and the Spanish needs a qualified translator.**
+| Picture | Report it reads | Where the report is read |
+|---|---|---|
+| Inner ankle (deltoid ligament) sprain | Ankle X-ray | On the device |
+| Kidney stone | CT | Sent to Claude after identifiers are removed |
+| Pregnancy of unknown location | Pelvic ultrasound | On the device |
+
+A report is optional. Every choice can be made by hand.
+
+**What holds the patient view.** Some findings do not fit the pictures, such as a possible fracture, a pregnancy that may have been seen, or an emergency on the CT. The app quotes them and waits for the clinician to press "I checked, continue."
+
+**How the CT reader is kept honest.** `netlify/functions/read-report.js` asks Claude for a fixed list of findings, each with an exact quote. `src/injury/stone-report.js` then checks every one in the browser. A finding whose quote is not in the report is dropped. A size or side that is not in the quote is left blank. Findings other than the stone are shown to the clinician only. If the second identifier check does not finish, the report is not sent to the reader. Each read counts toward the 1000 generation cap, and nothing from the report is saved.
+
+**Files in `src/injury/`**
+
+- `*-words.js` holds the patient words in English and Spanish. A test keeps the English at or below 6th grade. **All of it still needs clinical review (see `[CLINICIAN_REVIEW_NEEDED]`), and the Spanish needs a qualified translator.**
+- `*-report.js` reads reports. `*-scene.js` draws the pictures with three.js, on top of the shared `stage.js`. They load only when a picture is opened.
+- `*Setup.jsx` is the clinician's side, and `PatientView.jsx` is the patient's.
 - `public/voice/` holds the read-aloud recordings, one per line, made with the open Kokoro voice model (Apache 2.0). After changing any wording, run `scripts/record-voice.py`. A test fails if a line has no recording.
-- `src/injury/scene.js` draws the model with three.js. It loads only when the view is opened.
-- `scripts/build-ankle-model.py` rebuilds the model. The bones and skin come from BodyParts3D (CC BY-SA 2.1 Japan). Keep the credit line. See `public/models/README.md`.
+- `scripts/build-ankle-model.py` and `scripts/build-belly-model.py` rebuild the 3D models. Keep the credit lines in the app. See `public/models/README.md`.
 
 ## Complaint and note conflicts
 
