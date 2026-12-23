@@ -54,6 +54,15 @@ Instructions are always written in English first. The clinician reviews and edit
 
 `src/lib/languages.js` controls which languages are live. Move one from `pending` to `live` only after a qualified translator approves sample instructions. The server rejects any language that isn't live.
 
+## 3D injury view (prototype)
+
+The **3D injury** tab opens a full-screen 3D ankle to hold up at the bedside. It covers one injury so far: an eversion injury with an inner ankle (deltoid ligament) sprain.
+
+- `src/injury/report.js` reads a pasted X-ray report in the browser. Nothing is sent or stored. It finds the side, swelling, and any possible fracture or widened joint. A possible fracture holds the patient view until the clinician confirms, and "no broken bones" shows only when the report rules a fracture out.
+- `src/injury/content.js` holds the patient words in English and Spanish. A test keeps the English at or below 6th grade. **Both still need clinical review, and the Spanish needs a qualified translator.**
+- `src/injury/scene.js` draws the model with three.js. It loads only when the view is opened.
+- `scripts/build-ankle-model.py` rebuilds the model. The bones and skin come from BodyParts3D (CC BY-SA 2.1 Japan). Keep the credit line. See `public/models/README.md`.
+
 ## Complaint and note conflicts
 
 When an ED note is provided, its final diagnosis drives the instructions, not the typed complaint. If the two look like different patients, the app shows an alert and disables copy and translate until the clinician confirms.

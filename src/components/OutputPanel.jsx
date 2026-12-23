@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import InjurySetup from '../injury/InjurySetup.jsx';
 
 function TextPane({ title, value, onChange, readOnly, placeholder, canCopy }) {
   const [copied, setCopied] = useState(false);
@@ -56,9 +57,9 @@ export default function OutputPanel({
   };
 
   return (
-    <div className={`panel p-5 ${instructions || streaming || tab === 'image' ? '' : 'panel-clear'}`}>
+    <div className={`panel p-5 ${instructions || streaming || tab !== 'preview' ? '' : 'panel-clear'}`}>
       <div className="flex items-center justify-between mb-3">
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           <button
             type="button"
             onClick={() => setTab('preview')}
@@ -69,6 +70,11 @@ export default function OutputPanel({
             onClick={() => setTab('image')}
             className={`pill ${tab === 'image' ? 'pill-active' : ''}`}
           >Illustration</button>
+          <button
+            type="button"
+            onClick={() => setTab('injury')}
+            className={`pill ${tab === 'injury' ? 'pill-active' : ''}`}
+          >3D injury</button>
         </div>
         {tab === 'image' && image && (
           <button
@@ -138,6 +144,8 @@ export default function OutputPanel({
           </div>
         </>
       )}
+
+      {tab === 'injury' && <InjurySetup language={language} />}
 
       {tab === 'image' && (
         <div className="aspect-square w-full bg-bg/60 border border-hairline rounded-lg flex items-center justify-center overflow-hidden">
