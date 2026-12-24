@@ -11,7 +11,7 @@ const WHERE = [
   ['upj', 'UPJ'], ['upper_ureter', 'Upper ureter'], ['mid_ureter', 'Mid ureter'], ['lower_ureter', 'Lower ureter'], ['uvj', 'UVJ'], ['bladder', 'Bladder'],
 ];
 const NAMES = Object.fromEntries(WHERE);
-const NONE = { side: null, where: null, size: null, backedUp: null };
+const NONE = { side: null, where: null, size: null, backedUp: false };
 const MAX_MM = 40;
 
 // Removes identifiers, asks the AI reader, then checks its answer.
@@ -34,7 +34,8 @@ export default function StoneSetup({ report, onShow, read = readSafely, readNote
 
   const alerts = useMemo(() => {
     const local = findEmergencies(report).map((quote) => ({ text: 'The report may describe an emergency.', quote }));
-    const urgent = (result?.others || []).filter((o) => o.urgent && !local.some((l) => l.quote.includes(o.quote) || o.quote.includes(l.quote)));
+    const plain = (quote) => quote.replace(/[.;\s]+$/, '');
+    const urgent = (result?.others || []).filter((o) => o.urgent && !local.some((l) => plain(l.quote).includes(plain(o.quote)) || plain(o.quote).includes(plain(l.quote))));
     return [...local, ...urgent.map((o) => ({ text: o.finding, quote: o.quote }))];
   }, [report, result]);
   const held = alerts.length > 0 && !checked;
@@ -56,7 +57,8 @@ export default function StoneSetup({ report, onShow, read = readSafely, readNote
     }
   };
 
-  const missing = (!stone.where && 'Choose where the stone is.') || (!stone.side && stone.where !== 'bladder' && 'Choose a side.');
+  const missing = (!stone.where && 'Choose where the stone is.') || (!stone.side && stone.where !== 'bladder' && 'Choose a side.')
+    || (stone.backedUp === null && stone.where !== 'bladder' && 'Choose if the kidney is swollen.');
 
   return (
     <>
@@ -108,7 +110,7 @@ export default function StoneSetup({ report, onShow, read = readSafely, readNote
           onChange={(e) => { const mm = Number(e.target.value); set({ size: mm > 0 && mm <= MAX_MM ? mm : null }); }}
         />
       </div>
-      <Pills label="Kidney is swollen (hydronephrosis)" value={!!stone.backedUp} onChange={(backedUp) => set({ backedUp })} options={[[false, 'No'], [true, 'Yes']]} />
+      <Pills label="Kidney is swollen (hydronephrosis)" value={stone.backedUp} onChange={(backedUp) => set({ backedUp })} options={[[false, 'No'], [true, 'Yes']]} />
       <Pills label="Medicine to relax the tube" value={relax} onChange={setRelax} options={[[false, 'No'], [true, 'Yes']]} note="Such as tamsulosin." />
       <ShowButton
         disabled={held || result?.busy} missing={missing}

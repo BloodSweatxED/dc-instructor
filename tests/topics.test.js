@@ -105,7 +105,7 @@ test('a typed problem finds its picture', () => {
   assert.deepEqual(missed, []);
   assert.deepEqual(findPictures('ankle sprain, no fracture', all).map((e) => e.id).filter((id) => id.startsWith('broken')), []);
   // Close, but the words would be wrong for them.
-  for (const text of ['cellulitis', 'knee fracture', 'hiatal hernia', 'shingles', 'bell palsy', 'nosebleed', '', '  ']) assert.deepEqual(findPictures(text, all), [], text);
+  for (const text of ['cellulitis', 'knee fracture', 'hiatal hernia', 'herniated', 'shingles', 'bell palsy', 'nosebleed', '', '  ']) assert.deepEqual(findPictures(text, all), [], text);
 });
 
 test('only approved pictures reach patients', () => {
