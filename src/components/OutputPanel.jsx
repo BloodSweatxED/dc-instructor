@@ -1,4 +1,5 @@
 import { Suspense, lazy, useState } from 'react';
+import Contained from './Contained.jsx';
 
 const InjurySetup = lazy(() => import('../injury/InjurySetup.jsx'));
 const ShowPicture = lazy(() => import('../injury/ShowPicture.jsx'));
@@ -89,9 +90,11 @@ export default function OutputPanel({
       </div>
 
       {tab !== 'injury' && condition.trim() && (
-        <Suspense fallback={null}>
-          <ShowPicture condition={condition} onPick={(p) => { setPicture(p); setTab('injury'); }} />
-        </Suspense>
+        <Contained>
+          <Suspense fallback={null}>
+            <ShowPicture condition={condition} onPick={(p) => { setPicture(p); setTab('injury'); }} />
+          </Suspense>
+        </Contained>
       )}
 
       {tab === 'preview' && (
@@ -155,9 +158,11 @@ export default function OutputPanel({
       )}
 
       {tab === 'injury' && (
-        <Suspense fallback={<p className="text-sm text-steel">Loading…</p>}>
-          <InjurySetup key={picture && `${picture.id} ${picture.text}`} language={language} start={picture} />
-        </Suspense>
+        <Contained fallback={<p role="alert" className="text-sm text-warn">The pictures could not load. Copy any work you want to keep, then reload the page.</p>}>
+          <Suspense fallback={<p className="text-sm text-steel">Loading…</p>}>
+            <InjurySetup key={picture && `${picture.id} ${picture.text}`} language={language} start={picture} />
+          </Suspense>
+        </Contained>
       )}
 
       {tab === 'image' && (

@@ -82,7 +82,7 @@ const constipation = {
 
 const hernia = {
   id: 'hernia', name: 'Hernia', region: 'gut',
-  match: /(?<!hiatal )hernia(?!ted)/i,
+  match: /^(?![\s\S]*hiatal)[\s\S]*hernia(?!ted)/i,
   sources: [`${NIDDK}inguinal-hernia`, 'https://medlineplus.gov/ency/article/000960.htm'],
   options: [option('where', 'Where', [['right', 'Right groin'], ['left', 'Left groin'], ['navel', 'Belly button']], null)],
   // The body is never mirrored here, or the liver would land on the wrong side.

@@ -3,7 +3,12 @@ import { jsonResponse } from './_lib.js';
 // Longer notes are rejected, never cut: the final diagnosis is usually at the end.
 const MAX_CHARS = 60000;
 
-const SYSTEM = `You are a HIPAA Safe Harbor verifier. The user provides text that has been pre-scrubbed of obvious identifiers (replaced with bracketed tokens like [NAME], [MRN], [DATE]). Your job: find any REMAINING PHI that the regex pass missed — particularly contextual identifiers such as:
+const SYSTEM = `You are a HIPAA Safe Harbor verifier. The user provides text that has been pre-scrubbed of obvious identifiers (replaced with bracketed tokens like [NAME], [MRN], [DATE]). Your job: find any REMAINING PHI that the regex pass missed. Look for these first:
+
+- Any person's name: patient, family, or staff, in any format. This includes all capitals ("DOE, JANE"), lowercase dictated text ("mr john doe"), a single last name, and a name after a label or a title
+- Record, account, and accession numbers, and full dates in any format
+
+Then look for contextual identifiers such as:
 
 - Specific employer names ("firefighter at Engine 14")
 - Public roles tied to small geographies ("mayor of Smithtown")
@@ -13,7 +18,9 @@ const SYSTEM = `You are a HIPAA Safe Harbor verifier. The user provides text tha
 - Geographic subdivisions smaller than state, except per Safe Harbor allowance for large zip codes
 
 Return ONLY valid JSON of the form:
-{"additionalRedactions":[{"text":"<exact substring>","type":"<EMPLOYER|ROLE|GEO|RELATION|RARE|OTHER>"}]}
+{"additionalRedactions":[{"text":"<exact substring>","type":"<NAME|MRN|DATE|EMPLOYER|ROLE|GEO|RELATION|RARE|OTHER>"}]}
+
+Medical words are not PHI. Do not list anatomy, diagnoses, medicines, tests, eponyms ("Foley catheter", "Crohn disease"), sides, sizes, or ages under 90.
 
 If nothing remains to redact, return {"additionalRedactions":[]}. No prose, no preamble, JSON only.`;
 
