@@ -26,7 +26,14 @@ const PATTERNS = [
 
 const NAME_BIGRAM = /\b([A-Z][a-z]{1,15})\s+([A-Z][a-z]{1,15})\b/g;
 
-export function redactPHI(input) {
+// In a CT report, "Left Ureter" looks like a name. A pair is kept only when both
+// words are on this list, so "Emma Stone" is still removed.
+export const URINARY_WORDS = new Set(`Abdomen Abdominal Acute Bilateral Bladder Calculi Calculus Collecting Distal Findings Hydronephrosis
+Hydroureter Impression Intrarenal Junction Kidney Kidneys Large Left Lower Mid Middle Mild Moderate No Nonobstructing Obstructing Pelvic Pelvis
+Perinephric Pole Proximal Punctate Pyelonephritis Renal Right Severe Small Stone Stones Stranding System The There Upper Ureter Ureteral Ureters
+Ureteropelvic Ureterovesical Urinary Urolithiasis Nephrolithiasis`.split(/\s+/));
+
+export function redactPHI(input, { keep } = {}) {
   if (!input) return { scrubbed: '', redactions: [] };
   let text = input;
   const redactions = [];
@@ -42,6 +49,7 @@ export function redactPHI(input) {
   // Heuristic: capitalized name bigrams not on the medical whitelist
   text = text.replace(NAME_BIGRAM, (match, a, b) => {
     if (COMMON_MEDICAL_BIGRAM_WHITELIST.has(`${a} ${b}`)) return match;
+    if (keep?.has(a) && keep.has(b)) return match;
     // Skip if both words are very common medical terms (single-word allowlist subset)
     const allowSingles = ['Patient', 'Doctor', 'Nurse', 'Admit', 'Discharge', 'Emergency', 'Hospital'];
     if (allowSingles.includes(a) || allowSingles.includes(b)) return match;

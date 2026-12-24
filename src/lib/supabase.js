@@ -16,3 +16,10 @@ export async function submitRating({ generation_id, stars, comment }) {
   if (!supabase) return;
   await supabase.from('ratings').insert({ generation_id, stars, comment: comment || null });
 }
+
+// Asks for a 3D picture we do not have yet. Returns whether it was saved.
+export async function requestPicture({ topic, note }) {
+  if (!supabase) return false;
+  const { error } = await supabase.from('picture_requests').insert({ topic, note: note || null });
+  return !error;
+}

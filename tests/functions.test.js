@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createFlagSplitter } from '../netlify/functions/_stream.js';
 import generate from '../netlify/functions/generate.js';
 import translate from '../netlify/functions/translate.js';
+import readReport from '../netlify/functions/read-report.js';
 import redactVerify from '../netlify/functions/redact-verify.js';
 
 const ID = '11111111-2222-3333-4444-555555555555';
@@ -106,4 +107,37 @@ test('redaction check never drops the end of a note', async () => {
   const text = 'a '.repeat(10000) + 'FINAL DX';
   assert.equal((await (await post(redactVerify, { text })).json()).scrubbed, text);
   assert.equal((await post(redactVerify, { text: 'a'.repeat(60001) })).status, 413);
+});
+
+test('read-report asks for checked answers and saves nothing from the report', async () => {
+  claudeText = ['{"stones":[],', '"swelling":[],"others":[]}'];
+  const evts = await events(await post(readReport, { report: 'CT. 4 mm stone in the left ureter.' }));
+  assert.deepEqual(JSON.parse(textOf(evts)), { stones: [], swelling: [], others: [] });
+  assert.equal(evts.at(-1).complete, true);
+  const [call] = claudeCalls();
+  assert.equal(call.body.output_config.format.type, 'json_schema');
+  assert.match(call.body.messages[0].content, /<report>\nCT\. 4 mm stone in the left ureter\.\n<\/report>/);
+  const saved = calls.filter((c) => c.url.endsWith('/generations') && c.method === 'POST');
+  assert.equal(saved.length, 1, 'counts toward the cap');
+  assert.doesNotMatch(JSON.stringify(saved), /4 mm|ureter/);
+});
+
+test('every object in the read-report schema is closed and complete', async () => {
+  await post(readReport, { report: 'CT.' });
+  const walk = (s) => {
+    if (s.type === 'object') { assert.equal(s.additionalProperties, false); assert.deepEqual(s.required, Object.keys(s.properties)); Object.values(s.properties).forEach(walk); }
+    if (s.items) walk(s.items);
+  };
+  walk(claudeCalls()[0].body.output_config.format.schema);
+});
+
+test('read-report refuses when over the cap, empty, too long, or cut off', async () => {
+  assert.equal((await post(readReport, { report: ' ' })).status, 400);
+  assert.equal((await post(readReport, { report: 'x'.repeat(20001) })).status, 413);
+  assert.equal((await readReport(new Request('http://x'))).status, 405);
+  count = 1000;
+  assert.equal((await post(readReport, { report: 'CT' })).status, 429);
+  assert.equal(claudeCalls().length, 0);
+  count = 5; stopReason = 'max_tokens';
+  assert.equal((await events(await post(readReport, { report: 'CT' }))).at(-1).complete, false);
 });

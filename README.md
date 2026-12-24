@@ -24,7 +24,7 @@ npx netlify dev   # runs Vite + Functions together
 
 ### Supabase
 1. Create a Supabase project.
-2. In SQL editor, run `supabase/migrations/001_initial_schema.sql`.
+2. In SQL editor, run the files in `supabase/migrations/` in order.
 3. Copy the project URL and anon key into `.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
 4. Copy the **service role key** (Settings → API) into `SUPABASE_SERVICE_ROLE_KEY` — server-side only, do **not** prefix with `VITE_`.
 
@@ -54,6 +54,40 @@ Instructions are always written in English first. The clinician reviews and edit
 
 `src/lib/languages.js` controls which languages are live. Move one from `pending` to `live` only after a qualified translator approves sample instructions. The server rejects any language that isn't live.
 
+## 3D pictures (prototype)
+
+The **3D pictures** tab opens a full-screen 3D picture to hold up at the bedside. There are 36: 14 medical, 14 bones and joints, and 8 surgical. When a typed complaint has a picture, a **Show picture** button appears under it.
+
+Most need no report. The clinician picks what applies (side, tests that looked normal, treatment), and the words follow. Three can also read a report:
+
+| Picture | Report it reads | Where the report is read |
+|---|---|---|
+| Inner ankle (deltoid ligament) sprain | Ankle X-ray | On the device |
+| Kidney stone | CT | Sent to Claude after identifiers are removed |
+| Pregnancy of unknown location | Pelvic ultrasound | On the device |
+
+**Approving a picture.** A picture stays hidden until its id is in `src/injury/approved.js`. To see the drafts, add `?review=1` to the address. They are marked as drafts, on the patient's screen too. `node scripts/review-sheet.mjs sheet.html` writes every line, English beside Spanish, with its sources, for the clinician and the translator.
+
+**Asking for a picture.** If nothing matches, the user can request it. The problem and an optional note are saved to the `picture_requests` table. Dates and record numbers are removed from both, and likely names from the note. The app can add a request but cannot read, change, or delete one. To see what people want most, run the query at the top of `supabase/migrations/003_picture_requests.sql`.
+
+**What holds the patient view.** Some findings do not fit the three report pictures, such as a possible fracture, a pregnancy that may have been seen, or an emergency on the CT. The app quotes them and waits for the clinician to press "I checked, continue." In the other pictures, a choice that changes the message, such as the side, has no default.
+
+**What the pictures never say.** "No broken bones" shows only when the clinician says the X-ray was clear. "No signs of a heart attack today" shows only when both the ECG and the troponin are ticked. Tests keep both true.
+
+**How the CT reader is kept honest.** `netlify/functions/read-report.js` asks Claude for a fixed list of findings, each with an exact quote. `src/injury/stone-report.js` then checks every one in the browser. A finding whose quote is not in the report is dropped. A size or side that is not in the quote is left blank. Findings other than the stone are shown to the clinician only. If the second identifier check does not finish, the report is not sent to the reader. Each read counts toward the 1000 generation cap, and nothing from the report is saved.
+
+**Files in `src/injury/`**
+
+- `topics/` holds 33 pictures, one object each: the words, the choices, the 3D parts, the sources, and what typed text it matches. `topics/common.js` holds the lines they share. `body-scene.js` and `skin-scene.js` draw them.
+- `*-words.js` holds the words for the three report pictures, and `*-report.js` reads their reports.
+- `*-scene.js` draws with three.js, on top of the shared `stage.js`. It loads only when a picture is opened.
+- `catalog.js` lists every picture and finds the ones that match typed text.
+- `*Setup.jsx` is the clinician's side, and `PatientView.jsx` is the patient's.
+- `public/voice/` holds the read-aloud recordings, one per line, made with the open Kokoro voice model (Apache 2.0). After changing any wording, run `scripts/record-voice.py`. A test fails if a line has no recording.
+- `scripts/build-*-model*.py` rebuild the 3D models. Keep the credit lines in the app. **The licenses need a decision before launch.** See `public/models/README.md`.
+
+A test keeps the English at or below 6th grade. **All of the wording still needs clinical review (see `[CLINICIAN_REVIEW_NEEDED]`), and the Spanish needs a qualified translator.**
+
 ## Complaint and note conflicts
 
 When an ED note is provided, its final diagnosis drives the instructions, not the typed complaint. If the two look like different patients, the app shows an alert and disables copy and translate until the clinician confirms.
@@ -66,4 +100,5 @@ When an ED note is provided, its final diagnosis drives the instructions, not th
 
 ## Privacy
 - ED note content is never written to the DB. Only `condition_input` (chief complaint) is stored, and only the first 200 chars.
+- A picture request stores the problem and the optional note. Dates and record numbers are removed from both, and likely names from the note.
 - All Anthropic / Stability calls go through Netlify Functions; the browser bundle contains no third-party API keys.

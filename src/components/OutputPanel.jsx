@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
+
+const InjurySetup = lazy(() => import('../injury/InjurySetup.jsx'));
+const ShowPicture = lazy(() => import('../injury/ShowPicture.jsx'));
 
 function TextPane({ title, value, onChange, readOnly, placeholder, canCopy }) {
   const [copied, setCopied] = useState(false);
@@ -40,9 +43,10 @@ function TextPane({ title, value, onChange, readOnly, placeholder, canCopy }) {
 export default function OutputPanel({
   instructions, setInstructions, image, imageBusy, streaming,
   language, translation, setTranslation, onTranslate,
-  conflict, onClearConflict, locked,
+  conflict, onClearConflict, locked, condition,
 }) {
   const [tab, setTab] = useState('preview');
+  const [picture, setPicture] = useState(null); // picked from the complaint: { id, text }
   const stale = translation && !translation.busy && translation.source !== instructions;
   const wantsTranslation = language !== 'English';
   const upToDate = translation && !stale && translation.language === language;
@@ -56,9 +60,9 @@ export default function OutputPanel({
   };
 
   return (
-    <div className={`panel p-5 ${instructions || streaming || tab === 'image' ? '' : 'panel-clear'}`}>
+    <div className={`panel p-5 ${instructions || streaming || tab !== 'preview' ? '' : 'panel-clear'}`}>
       <div className="flex items-center justify-between mb-3">
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           <button
             type="button"
             onClick={() => setTab('preview')}
@@ -69,6 +73,11 @@ export default function OutputPanel({
             onClick={() => setTab('image')}
             className={`pill ${tab === 'image' ? 'pill-active' : ''}`}
           >Illustration</button>
+          <button
+            type="button"
+            onClick={() => { setPicture(null); setTab('injury'); }}
+            className={`pill ${tab === 'injury' ? 'pill-active' : ''}`}
+          >3D pictures</button>
         </div>
         {tab === 'image' && image && (
           <button
@@ -78,6 +87,12 @@ export default function OutputPanel({
           >download</button>
         )}
       </div>
+
+      {tab !== 'injury' && condition.trim() && (
+        <Suspense fallback={null}>
+          <ShowPicture condition={condition} onPick={(p) => { setPicture(p); setTab('injury'); }} />
+        </Suspense>
+      )}
 
       {tab === 'preview' && (
         <>
@@ -137,6 +152,12 @@ export default function OutputPanel({
             )}
           </div>
         </>
+      )}
+
+      {tab === 'injury' && (
+        <Suspense fallback={<p className="text-sm text-steel">Loading…</p>}>
+          <InjurySetup key={picture && `${picture.id} ${picture.text}`} language={language} start={picture} />
+        </Suspense>
       )}
 
       {tab === 'image' && (

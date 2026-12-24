@@ -48,6 +48,14 @@ export async function translateInstructions(payload, handlers) {
   return readStream(await postJSON('/.netlify/functions/translate', payload, { stream: true }), handlers);
 }
 
+export async function readCT(report) {
+  let text = '';
+  const res = await postJSON('/.netlify/functions/read-report', { report }, { stream: true });
+  const meta = await readStream(res, { onChunk: (chunk) => { text += chunk; } });
+  if (!meta.complete) throw new Error('The reader stopped early');
+  return JSON.parse(text);
+}
+
 export async function verifyRedaction(scrubbedText) {
   return postJSON('/.netlify/functions/redact-verify', { text: scrubbedText });
 }

@@ -3,8 +3,9 @@ import Header from './components/Header.jsx';
 import InputPanel from './components/InputPanel.jsx';
 import OutputPanel from './components/OutputPanel.jsx';
 import RatingModal from './components/RatingModal.jsx';
-import { generateInstructions, translateInstructions, generateImage, verifyRedaction } from './lib/api.js';
+import { generateInstructions, translateInstructions, generateImage } from './lib/api.js';
 import { redactPHI } from './lib/phiRedact.js';
+import { scrub } from './lib/scrub.js';
 import { recordGeneration, shouldShowRating } from './lib/ratingCadence.js';
 import { getGenerationCount } from './lib/supabase.js';
 
@@ -13,22 +14,6 @@ import { getGenerationCount } from './lib/supabase.js';
 const BLOCKED_IN_TRANSLATION = ['SSN', 'MRN', 'DOB', 'EMAIL'];
 
 const readingLevelLabel = (level) => (level === 'HL-1' ? 'HL-1 (Health Literacy Level 1)' : `${level} Grade`);
-
-// Two-layer PHI redaction: regex in the browser, then an LLM check.
-async function scrub(text) {
-  if (!text.trim()) return { scrubbed: '', redactions: [], verified: true };
-  const layer1 = redactPHI(text);
-  try {
-    const verify = await verifyRedaction(layer1.scrubbed);
-    return {
-      scrubbed: verify.scrubbed || layer1.scrubbed,
-      redactions: [...layer1.redactions, ...(verify.additionalRedactions || [])],
-      verified: !verify.degraded,
-    };
-  } catch {
-    return { scrubbed: layer1.scrubbed, redactions: layer1.redactions, verified: false };
-  }
-}
 
 export default function App() {
   const [condition, setCondition] = useState('');
@@ -200,6 +185,7 @@ export default function App() {
             redactionMeta={redactionMeta}
           />
           <OutputPanel
+            condition={condition}
             instructions={instructions}
             setInstructions={setInstructions}
             image={image}
