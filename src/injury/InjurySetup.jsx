@@ -23,6 +23,7 @@ const CREDITS = {
   ankle: <>3D bones and skin adapted from {BODYPARTS}. The ligament is our drawing.</>,
   stone: <>{HUBMAP} The stone is our drawing.</>,
   pregnancy: <>{HUBMAP} The pregnancy is our drawing, and is not to scale.</>,
+  hand: <>3D bones and skin adapted from {BODYPARTS}. We cropped, simplified, and recolored them. The break is our drawing.</>,
   skin: <>The skin is our drawing. It is not to scale.</>,
   topic: <>3D anatomy adapted from {BODYPARTS}, and from {link('https://github.com/Z-Anatomy/Models-of-human-anatomy', 'Z-Anatomy')} by way of {link('https://github.com/musi27/live-anatomy-atlas', 'Live Anatomy Atlas')}, licensed under {link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0')}. Inner ear from {link('https://doi.org/10.1038/sdata.2018.297', 'OpenEar')}, {BY}. Surface of the brain from {link('https://brainder.org/research/brain-for-blender/', 'Brain for Blender')} by Anderson Winkler, {link('https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0')}. We cropped, simplified, and recolored it. What is wrong with each part is our drawing.</>,
 };
