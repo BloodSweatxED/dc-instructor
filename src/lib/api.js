@@ -56,6 +56,10 @@ export async function readCT(report) {
   return JSON.parse(text);
 }
 
+export async function submitCheck(payload) {
+  return postJSON('/.netlify/functions/submit-check', payload);
+}
+
 export async function verifyRedaction(scrubbedText) {
   return postJSON('/.netlify/functions/redact-verify', { text: scrubbedText });
 }

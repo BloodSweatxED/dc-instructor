@@ -87,6 +87,22 @@ export async function claimTranslation(generationId, language) {
   }
 }
 
+// The logged reading level and language for a generation from the last 24 hours,
+// or null when there is none. Throws if the database can't be reached.
+export async function findRecentGeneration(generationId) {
+  if (!UUID.test(generationId)) return null;
+  const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+  const svc = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !svc) throw new Error('database not configured');
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const r = await fetch(
+    `${url}/rest/v1/generations?id=eq.${generationId}&created_at=gte.${since}&select=reading_level,language`,
+    { headers: { apikey: svc, Authorization: `Bearer ${svc}` } },
+  );
+  if (!r.ok) throw new Error(`database ${r.status}`);
+  return (await r.json())[0] || null;
+}
+
 export async function logGeneration({ reading_level, language, condition_input, has_image_request }) {
   const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
   const svc = process.env.SUPABASE_SERVICE_ROLE_KEY;

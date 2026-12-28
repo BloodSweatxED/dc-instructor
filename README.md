@@ -9,7 +9,8 @@ Built by [@BloodSweatxED](https://x.com/BloodSweatxED) — EM physician, clinici
 - Netlify Functions (serverless API proxy — keys never reach the browser)
 - Anthropic Claude (`claude-sonnet-5-5` for generation, `claude-haiku-4-5` for PHI verify)
 - Stability AI for medical line-art
-- Supabase for usage counter + ratings
+- Supabase for usage counter
+- Google Sheet for pass/fail checks
 
 ## Setup
 
@@ -93,6 +94,12 @@ A test keeps the English at or below 6th grade. **All of the wording still needs
 ## Complaint and note conflicts
 
 When an ED note is provided, its final diagnosis drives the instructions, not the typed complaint. If the two look like different patients, the app shows an alert and disables copy and translate until the clinician confirms.
+
+## Pass/fail checks
+
+After the 1st, 6th, 11th (and so on) set of instructions, the app asks "Safe to give as written?" A fail needs at least one reason from `src/lib/checks.js`; the comment is optional and redacted before it leaves the browser. Each check becomes one row in a private Google Sheet. Setup: `sheets/README.md`.
+
+These replaced star ratings. The `ratings` table in Supabase is the v1 record and gets no new rows.
 
 ## Trial limits
 
