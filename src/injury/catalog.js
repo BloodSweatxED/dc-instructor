@@ -1,4 +1,5 @@
 // The list of pictures, and how a typed problem finds one.
+import { reviewing } from '../lib/features.js';
 import { APPROVED } from './approved.js';
 import { TOPICS } from './topics/index.js';
 
@@ -8,8 +9,6 @@ const READERS = [
   { id: 'pregnancy', group: 'medical', name: 'Early pregnancy, place unknown', match: /\bPUL\b|(?:pregnan|location)\w*.*unknown|early pregnan/i },
 ];
 export const GROUPS = [['medical', 'Medical'], ['bones', 'Bones and joints'], ['surgical', 'Surgical']];
-
-export const reviewing = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('review');
 
 export const catalog = (review = reviewing()) => [...TOPICS, ...READERS]
   .map((entry) => ({ ...entry, draft: !APPROVED.includes(entry.id) }))

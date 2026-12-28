@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import PHIRedactionBadge from './PHIRedactionBadge.jsx';
+import { shows } from '../lib/features.js';
 import { redactPHI } from '../lib/phiRedact.js';
 import { LANGUAGES } from '../lib/languages.js';
 
@@ -106,10 +107,10 @@ export default function InputPanel({
         </div>
       </div>
 
-      <div className="flex items-center justify-between">
+      {shows('illustration') && <div className="flex items-center justify-between">
         <label className="label-mono">PRN Illustration</label>
         <span className="text-[11px] text-steel">Temporarily unavailable</span>
-      </div>
+      </div>}
 
       <button
         type="button"

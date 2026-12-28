@@ -4,7 +4,8 @@ import PregnancySetup from './PregnancySetup.jsx';
 import RequestPicture from './RequestPicture.jsx';
 import StoneSetup from './StoneSetup.jsx';
 import TopicSetup from './TopicSetup.jsx';
-import { GROUPS, catalog, findPictures, reviewing } from './catalog.js';
+import { reviewing } from '../lib/features.js';
+import { GROUPS, catalog, findPictures } from './catalog.js';
 import { guessKind } from './kinds.js';
 import { useForReport } from './setup-parts.jsx';
 

@@ -66,6 +66,8 @@ Most need no report. The clinician picks what applies (side, tests that looked n
 | Kidney stone | CT | Sent to Claude after identifiers are removed |
 | Pregnancy of unknown location | Pelvic ultrasound | On the device |
 
+**In testing.** The 3D pictures and the illustration tab are hidden from everyone for now. Add `?review=1` to the address to see them. To release one, set it to `true` in `src/lib/features.js`.
+
 **Approving a picture.** A picture stays hidden until its id is in `src/injury/approved.js`. To see the drafts, add `?review=1` to the address. They are marked as drafts, on the patient's screen too. `node scripts/review-sheet.mjs sheet.html` writes every line, English beside Spanish, with its sources, for the clinician and the translator.
 
 **Asking for a picture.** If nothing matches, the user can request it. The problem and an optional note are saved to the `picture_requests` table. Dates and record numbers are removed from both, and likely names from the note. The app can add a request but cannot read, change, or delete one. To see what people want most, run the query at the top of `supabase/migrations/003_picture_requests.sql`.

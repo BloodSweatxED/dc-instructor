@@ -1,4 +1,5 @@
 import { Suspense, lazy, useState } from 'react';
+import { shows } from '../lib/features.js';
 import Contained from './Contained.jsx';
 
 const InjurySetup = lazy(() => import('../injury/InjurySetup.jsx'));
@@ -62,23 +63,23 @@ export default function OutputPanel({
 
   return (
     <div className={`panel p-5 ${instructions || streaming || tab !== 'preview' ? '' : 'panel-clear'}`}>
-      <div className="flex items-center justify-between mb-3">
+      {(shows('pictures') || shows('illustration')) && <div className="flex items-center justify-between mb-3">
         <div className="flex flex-wrap gap-1">
           <button
             type="button"
             onClick={() => setTab('preview')}
             className={`pill ${tab === 'preview' ? 'pill-active' : ''}`}
           >Preview & Edit</button>
-          <button
+          {shows('illustration') && <button
             type="button"
             onClick={() => setTab('image')}
             className={`pill ${tab === 'image' ? 'pill-active' : ''}`}
-          >Illustration</button>
-          <button
+          >Illustration</button>}
+          {shows('pictures') && <button
             type="button"
             onClick={() => { setPicture(null); setTab('injury'); }}
             className={`pill ${tab === 'injury' ? 'pill-active' : ''}`}
-          >3D pictures</button>
+          >3D pictures</button>}
         </div>
         {tab === 'image' && image && (
           <button
@@ -87,9 +88,9 @@ export default function OutputPanel({
             className="text-btn"
           >download</button>
         )}
-      </div>
+      </div>}
 
-      {tab !== 'injury' && condition.trim() && (
+      {shows('pictures') && tab !== 'injury' && condition.trim() && (
         <Contained>
           <Suspense fallback={null}>
             <ShowPicture condition={condition} onPick={(p) => { setPicture(p); setTab('injury'); }} />
