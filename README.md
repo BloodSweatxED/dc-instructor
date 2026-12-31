@@ -67,7 +67,7 @@ Most need no report. The clinician picks what applies (side, tests that looked n
 | Kidney stone | CT | Sent to Claude after identifiers are removed |
 | Pregnancy of unknown location | Pelvic ultrasound | On the device |
 
-**In testing.** The 3D pictures and the illustration tab are hidden from everyone for now. Add `?review=1` to the address to see them. To release one, set it to `true` in `src/lib/features.js`.
+**What is released.** The 3D pictures tab is on for everyone, and shows only the approved pictures. The illustration tab is still in testing and hidden. Add `?review=1` to the address to see it and the draft pictures. To release or hide a tab, set it to `true` or `false` in `src/lib/features.js`.
 
 **Picture style.** Each picture can be shown two ways, and a switch on the patient's screen changes between them. **Painted** looks like a plate in an anatomy book: solid skin with a window cut in it, ink lines, and paper. **3D** is the see-through body on a dark screen. Painted comes first, and the device remembers the last choice. Both use the same models, steps, and words. A device that cannot paint shows 3D with no switch. A slow device paints with fewer pixels.
 
