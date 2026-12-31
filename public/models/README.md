@@ -38,9 +38,12 @@ Changes: cropped by region, scaled to line up, simplified, smoothed, recolored,
 and compressed. These files are shared under CC BY-SA 4.0. The credit line in
 the app has to stay wherever they are shown.
 
-Two things to settle before launch. The share-alike licenses cover these files
-and anything adapted from them. Z-Anatomy also asks apps that use its models to
-share their code under CC BY-SA.
+The share-alike licenses cover these files and anything adapted from them.
+Z-Anatomy also asks apps that use its models to share their code under CC BY-SA.
+This app does: see `LICENSE` and the License section of the main README.
+
+`src/injury/outer-straps.json` holds the lines of the outer ankle straps. We drew
+them to fit the bones in `body-foot.glb`. They are shared under CC BY-SA 4.0 too.
 
 The ear canal, the space behind the eardrum, the tonsils, the block of skin, and
 everything that shows what is wrong (breaks, clots, stones, swelling) are our own

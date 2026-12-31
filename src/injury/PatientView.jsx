@@ -75,7 +75,12 @@ export default function PatientView({ kind, options, draft, startLang = 'en', ge
         if (x !== undefined && label.current) {
           const { clientWidth: w, clientHeight: h } = host.current;
           label.current.style.translate = `${x * w}px ${y * h}px`;
-          label.current.classList.toggle('flip', x * w + 30 + label.current.offsetWidth > w);
+          // The label goes on the side with more room, then slides in if it still does not fit.
+          const wide = label.current.offsetWidth;
+          const right = Math.max(0, x * w + 32 + wide - w);
+          const left = Math.max(0, 32 + wide - x * w);
+          label.current.classList.toggle('flip', right > left);
+          label.current.style.setProperty('--slide', `${right > left ? left : -right}px`);
         }
       },
     }).then((a) => {
