@@ -1,13 +1,13 @@
 // Saves one pass/fail check as a row in the Google Sheet, through the Apps
 // Script in sheets/checks.gs. Never reports success unless the Sheet confirms.
-import { findRecentGeneration, jsonResponse } from './_lib.js';
+import { checksReady, findRecentGeneration, jsonResponse } from './_lib.js';
 import { CHECK_REASONS, MAX_COMMENT } from '../../src/lib/checks.js';
 import { redactPHI } from '../../src/lib/phiRedact.js';
 
 export default async (req) => {
   if (req.method !== 'POST') return jsonResponse(405, { error: 'Method not allowed' });
   const { CHECKS_SHEET_URL: sheetUrl, CHECKS_SHEET_PASSCODE: passcode } = process.env;
-  if (!sheetUrl || !passcode) return jsonResponse(503, { error: 'Checks are not set up' });
+  if (!checksReady()) return jsonResponse(503, { error: 'Checks are not set up' });
 
   let body;
   try { body = await req.json(); } catch { return jsonResponse(400, { error: 'Invalid JSON' }); }

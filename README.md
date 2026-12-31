@@ -91,13 +91,17 @@ Most need no report. The clinician picks what applies (side, tests that looked n
 
 A test keeps the English at or below 6th grade. **All of the wording still needs clinical review (see `[CLINICIAN_REVIEW_NEEDED]`), and the Spanish needs a qualified translator.**
 
+## Additional instructions
+
+What the clinician types is added to the end of the English word for word, under its own heading. The AI sees a redacted copy only so the rest agrees with it.
+
 ## Complaint and note conflicts
 
 When an ED note is provided, its final diagnosis drives the instructions, not the typed complaint. If the two look like different patients, the app shows an alert and disables copy and translate until the clinician confirms.
 
 ## Pass/fail checks
 
-After the 1st, 6th, 11th (and so on) set of instructions, the app asks "Safe to give as written?" A fail needs at least one reason from `src/lib/checks.js`; the comment is optional and redacted before it leaves the browser. Each check becomes one row in a private Google Sheet. Setup: `sheets/README.md`.
+After the 1st, 6th, 11th (and so on) set of instructions, the app asks "Safe to give as written?" A fail needs at least one reason from `src/lib/checks.js`; the comment is optional and redacted before it leaves the browser. Each check becomes one row in a private Google Sheet. The question only appears once the Sheet is connected. Setup: `sheets/README.md`.
 
 These replaced star ratings. The `ratings` table in Supabase is the v1 record and gets no new rows.
 

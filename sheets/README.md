@@ -11,7 +11,7 @@ The app sends each check to `submit-check`, which passes it to a small script in
 5. In Netlify, add two environment variables for functions, for production and deploy previews, and mark the passcode as secret:
    - `CHECKS_SHEET_URL`: the web app URL, ending in `/exec`
    - `CHECKS_SHEET_PASSCODE`: the passcode
-6. Redeploy the site.
+6. Redeploy the site. The app starts asking the question once both variables are set.
 
 "Anyone" lets the app reach the script. It does not share the Sheet. Without the passcode, the script adds nothing and returns nothing.
 

@@ -57,6 +57,9 @@ export async function checkLimits() {
   return { blocked: false, count: 0 };
 }
 
+// The pass/fail question is only asked when its answer can be saved.
+export const checksReady = () => !!(process.env.CHECKS_SHEET_URL && process.env.CHECKS_SHEET_PASSCODE);
+
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 // Records the language on the generation being translated. Returns false when no

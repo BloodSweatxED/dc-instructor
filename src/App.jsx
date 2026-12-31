@@ -83,6 +83,8 @@ export default function App() {
         },
       );
       setStreaming(false);
+      // The clinician's own words, exactly as typed. The AI never rewrites them.
+      if (extra.trim()) setInstructions((prev) => `${prev.trimEnd()}\n\nADDITIONAL INSTRUCTIONS:\n${extra.trim()}`);
       setGeneration({ id: meta.generation_id || null, readingLevel: readingLevelLabel(level) });
       if (!meta.complete) {
         setIncomplete(true);
@@ -105,7 +107,7 @@ export default function App() {
       }
 
       const n = recordGeneration();
-      if (shouldShowRating(n) && meta.generation_id && meta.complete) {
+      if (shouldShowRating(n) && meta.generation_id && meta.complete && meta.checks) {
         checkTimer.current = setTimeout(() => setCheckId(meta.generation_id), 8000);
       }
     } catch (e) {
