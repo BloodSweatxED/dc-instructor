@@ -3,12 +3,18 @@ import { PICTURES, UI, clipName, spokenLines } from './content.js';
 import { createAnkle } from './ankle-scene.js';
 import { createBody } from './body-scene.js';
 import { createSkin } from './skin-scene.js';
+import { TOPICS as PAINTED } from './paint-looks.js';
 import { createStone } from './stone-scene.js';
 import { createWomb } from './womb-scene.js';
 import Icon from './icons.jsx';
 import './injury.css';
 
 const clipFile = (name) => `/voice/${name}.mp3`;
+
+// The last picture style picked on this device. Painted is the first choice.
+const STYLE = 'picture-style';
+const savedStyle = () => { try { return localStorage.getItem(STYLE) === '3d' ? '3d' : 'painted'; } catch { return 'painted'; } };
+const saveStyle = (style) => { try { localStorage.setItem(STYLE, style); } catch { /* private window */ } };
 
 const SCENES = { ankle: createAnkle, stone: createStone, pregnancy: createWomb };
 const MODELS = { ankle: 'right-ankle', stone: 'belly', pregnancy: 'belly' };
@@ -23,7 +29,7 @@ function draw(host, kind, options, getModel, rest) {
   const { picture, region } = PICTURES[kind];
   if (!picture) return SCENES[kind](host, { ...options, model: getModel(MODELS[kind]), ...rest });
   if (region === 'skin') return createSkin(host, { picture: picture(options), ...rest });
-  return createBody(host, { model: getModel(`body-${region}`), side: options.side, picture: { region, ...picture(options) }, ...rest });
+  return createBody(host, { model: getModel(`body-${region}`), side: options.side, picture: { region, paint: PAINTED[kind], ...picture(options) }, ...rest });
 }
 
 // Full screen, for the clinician to hold up at the bedside. `kind` picks the
@@ -31,6 +37,8 @@ function draw(host, kind, options, getModel, rest) {
 export default function PatientView({ kind, options, draft, startLang = 'en', getModel = loadModel, getClip = clipFile, onClose }) {
   const [lang, setLang] = useState(startLang);
   const [index, setIndex] = useState(0);
+  const [style, setStyle] = useState(savedStyle);
+  const [paints, setPaints] = useState(true); // false on a device that cannot paint
   const [status, setStatus] = useState('loading');
   const [sign, setSign] = useState(0);
   const [held, setHeld] = useState(false); // a warning sign was picked by hand
@@ -56,8 +64,9 @@ export default function PatientView({ kind, options, draft, startLang = 'en', ge
 
   useEffect(() => {
     let gone = false;
+    setStatus('loading');
     draw(host.current, kind, options, getModel, {
-      still,
+      still, style,
       onTap: (hit) => { if (quiz.current) setAnswer(hit ? 'yes' : 'no'); },
       // Runs every frame, so it writes to the page directly.
       onMove: ({ x, y, roll, facing }) => {
@@ -72,10 +81,11 @@ export default function PatientView({ kind, options, draft, startLang = 'en', ge
     }).then((a) => {
       if (gone) { a.dispose(); return; }
       picture.current = a;
+      if (host.current.dataset.style !== style) { setPaints(false); setStyle('3d'); return; }
       setStatus('ready');
     }).catch(() => { if (!gone) setStatus('failed'); });
     return () => { gone = true; picture.current?.dispose(); picture.current = null; };
-  }, [kind, options, still, getModel]);
+  }, [kind, options, still, style, getModel]);
 
   // Language is left out on purpose: switching it must not restart the picture.
   useEffect(() => {
@@ -127,7 +137,7 @@ export default function PatientView({ kind, options, draft, startLang = 'en', ge
   const tag = answer === 'yes' && step.found ? step.found.tag : step.effects?.[sign]?.tag || step.tag;
 
   return (
-    <dialog ref={dialog} className="injury" lang={lang} aria-label={step.title} onClose={onClose} onKeyDown={onKeyDown}>
+    <dialog ref={dialog} className={`injury ${style === 'painted' ? 'painted' : ''}`} lang={lang} aria-label={step.title} onClose={onClose} onKeyDown={onKeyDown}>
       <header>
         <div role="group" aria-label="Language">
           {[['en', 'English'], ['es', 'Español']].map(([id, name]) => (
@@ -149,6 +159,13 @@ export default function PatientView({ kind, options, draft, startLang = 'en', ge
         {status !== 'ready' && <p className="status" role="status">{status === 'failed' ? ui.failed : t.loading}</p>}
         {status === 'ready' && tag && <div ref={label} className="tag"><b>{tag.title}</b>{tag.name && <span>{tag.name}</span>}</div>}
         {status === 'ready' && <div ref={sides} className="sides off"><span>{ui.right}</span><span>{ui.left}</span></div>}
+        {paints && status !== 'failed' && (
+          <div role="group" aria-label={ui.style} className="style">
+            {[['painted', ui.painted], ['3d', '3D']].map(([id, name]) => (
+              <button key={id} type="button" aria-pressed={style === id} onClick={() => { saveStyle(id); setStyle(id); }}>{name}</button>
+            ))}
+          </div>
+        )}
         {status === 'ready' && step.look.roll && (
           <label className="roll">
             {t.roll}

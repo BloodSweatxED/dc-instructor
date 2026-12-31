@@ -7,7 +7,7 @@ import { t } from './common.js';
 
 const SIDE = { id: 'side', label: 'Side', choices: [['right', 'Right'], ['left', 'Left']], start: null };
 const MODEL = t('3D model of the body. Drag to turn it.', 'Modelo 3D del cuerpo. Arrastre para girarlo.');
-const LOADING = t('Loading the 3D picture', 'Cargando la imagen en 3D');
+const LOADING = t('Loading the picture', 'Cargando la imagen');
 
 // Swaps each { en, es } pair for the words in one language.
 function inLanguage(value, lang) {

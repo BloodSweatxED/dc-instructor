@@ -3,6 +3,11 @@
 // Units are millimetres. +x is the patient's left, +y is up, +z is the front.
 import * as THREE from 'three';
 import { RED, facing, makeHalo, vec } from './belly.js';
+import { makeAirway } from './airway.js';
+import { makeLigament } from './ligament.js';
+import { MARK } from './paint.js';
+import { BONE as BARE, LOOKS } from './paint-looks.js';
+import straps from './outer-straps.json';
 import { chase, createStage, smooth } from './stage.js';
 
 /* ---------- parts ---------- */
@@ -33,16 +38,19 @@ const style = (name) => PARTS[name] || BONE;
 
 // `whole` is the first view. `open` lists the ends where the body is cut, which
 // fade out. `limb` regions are built for the right side and mirrored for the left.
+// `lens` is the painted style's window in the skin, and `arms` is which bit of
+// the cut arms that style leaves out.
+const ARMS = 'vRest.y > 1120.0 && abs(vRest.x) > 174.0';
 export const REGIONS = {
   foot: { whole: { dir: [-1, 0.22, 0.75], at: [-92, 92, 10], r: 150 }, open: { yMax: 300 }, limb: true },
   knee: { whole: { dir: [-0.25, 0.1, 1], at: [-80, 440, -20], r: 170 }, open: { yMin: 250, yMax: 650 }, limb: true },
   hand: { whole: { dir: [0.15, 0.1, 1], at: [-275, 830, 20], r: 165 }, open: { yMax: 1100 }, limb: true },
   shoulder: { whole: { dir: [-0.35, 0.12, 1], at: [-120, 1360, 0], r: 200 }, open: { yMin: 1120, xMax: 90, yMax: 1600 }, limb: true },
-  back: { whole: { dir: [-0.25, 0.12, -1], at: [0, 1050, -20], r: 240 }, open: { yMax: 1285 } },
+  back: { whole: { dir: [-0.25, 0.12, -1], at: [0, 1050, -20], r: 240 }, open: { yMax: 1285 }, arms: ARMS },
   neck: { whole: { dir: [-0.75, 0.1, 1], at: [0, 1500, -10], r: 235 }, open: { yMin: 1230 } },
-  chest: { whole: { dir: [0, 0.08, 1], at: [0, 1290, 0], r: 250 }, open: { yMin: 1000, yMax: 1560, xMin: -215, xMax: 215 } },
+  chest: { whole: { dir: [0, 0.08, 1], at: [0, 1290, 0], r: 250 }, lens: { at: [0, 1300, 60], r: [128, 143] }, open: { yMin: 1000, yMax: 1560, xMin: -215, xMax: 215 } },
   head: { whole: { dir: [-0.8, 0.08, 1], at: [0, 1580, 0], r: 165 }, open: { yMin: 1390, xMin: -150, xMax: 150 } },
-  gut: { whole: { dir: [0, 0.08, 1], at: [0, 1035, 20], r: 230 }, open: { yMin: 780, yMax: 1285 } },
+  gut: { whole: { dir: [0, 0.08, 1], at: [0, 1035, 20], r: 230 }, lens: { at: [4, 1062, 100], r: [112, 199] }, open: { yMin: 780, yMax: 1285 }, arms: ARMS },
   leg: { whole: { dir: [-0.25, 0.08, -1], at: [-60, 420, -20], r: 420 }, open: { yMax: 1520, xMin: -215, xMax: 215 }, limb: true },
 };
 
@@ -51,12 +59,12 @@ export const REGIONS = {
 const f = (n) => Number(n).toFixed(2);
 
 // Every part can redden, swell, crack, shift, and fade, in one shader.
-function dress(material, uniforms, open, glass) {
+function dress(material, uniforms, open, glass, arms) {
   const fades = Object.entries(open).map(([end, at]) => {
     const axis = end[0];
     return end.endsWith('Max') ? `(1.0 - smoothstep(${f(at - 45)}, ${f(at - 4)}, vRest.${axis}))` : `smoothstep(${f(at + 4)}, ${f(at + 45)}, vRest.${axis})`;
   });
-  material.customProgramCacheKey = () => `body${glass}${fades.join('')}`;
+  material.customProgramCacheKey = () => `body${glass}${arms}${fades.join('')}`;
   material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     const head = `#include <common>
@@ -77,6 +85,7 @@ function dress(material, uniforms, open, glass) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         float fade = ${fades.join(' * ') || '1.0'};
         if (fade < 0.02) discard;
+        ${arms ? `if (${arms}) discard;` : ''}
         if (uCrack > 0.01 && distance(vRest, uCrackAt) < uCrackR) {
           vec3 q = vRest - uCrackAt;
           float jag = sin(dot(q, vec3(0.9, 0.31, 0.7))) * 1.1 + sin(dot(q, vec3(-0.5, 0.2, 1.7))) * 0.7;
@@ -85,13 +94,17 @@ function dress(material, uniforms, open, glass) {
           diffuseColor.rgb = mix(vec3(0.42, 0.03, 0.03), diffuseColor.rgb, smoothstep(0.0, 1.8, off - uGap * uCrack));
         }
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.62, 0.72), uPale);
+        #ifndef PAINTED
         if (!gl_FrontFacing) diffuseColor.rgb *= vec3(0.62, 0.42, 0.4);
+        #endif
         float sore = clamp(uHurt * vNear, 0.0, 1.0);
         diffuseColor.rgb = mix(diffuseColor.rgb, uTint, sore * 0.88);`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uTint * sore * (0.06 + 0.24 * uBeat);')
       .replace('#include <opaque_fragment>', `${glass ? `
+        #ifndef PAINTED
         float edge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.0);
-        diffuseColor.a = mix(diffuseColor.a, 1.0, max(edge * 0.8 * smoothstep(0.0, 0.12, diffuseColor.a), sore * 0.45));` : ''}
+        diffuseColor.a = mix(diffuseColor.a, 1.0, max(edge * 0.8 * smoothstep(0.0, 0.12, diffuseColor.a), sore * 0.45));
+        #endif` : ''}
         diffuseColor.a *= fade;
         #include <opaque_fragment>`);
   };
@@ -197,7 +210,8 @@ function makeWrap(skin, { from, to, r, color, soft }) {
 
 /* ---------- the scene ---------- */
 
-const GLOBALS = ['crack', 'plug', 'flow', 'move', 'sore', 'puff', 'ice', 'wrap', 'halo', 'wave', 'narrow', 'pale'];
+const HOLD = new THREE.Matrix4();
+const GLOBALS = ['zoom', 'crack', 'plug', 'flow', 'move', 'sore', 'puff', 'ice', 'wrap', 'halo', 'wave', 'narrow', 'pale'];
 
 // `look` for one screen, spread into one flat list of numbers to chase.
 function flatten(base, { alpha = {}, hurt = {}, swell = {}, ...rest }) {
@@ -209,32 +223,52 @@ function flatten(base, { alpha = {}, hurt = {}, swell = {}, ...rest }) {
   return out;
 }
 
-export async function createBody(host, { model, picture, side, still, onTap, onMove }) {
-  const { region, base, spot, spread = 26, local = [], crack = [], plugs = [], path, move, fixed = [], tubes = {}, ice, wrap, wavy = [], narrow = [], pale = [], tapR = 24, views = {}, dir, close = 60, tint } = picture;
-  const { whole, open, limb } = REGIONS[region];
+export async function createBody(host, { model, picture, side, still, style: look3, onTap, onMove }) {
+  const { region, base, spot, spread = 26, local = [], crack = [], plugs = [], path, move, fixed = [], tubes = {}, ice, wrap, wavy = [], narrow = [], pale = [], tapR = 24, views = {}, dir, close = 60, tint, paint = {} } = picture;
+  const { whole, open, limb, lens, arms } = REGIONS[region];
   const flip = side === 'left' ? -1 : 1;
   const at = vec(spot);
   const stage = await createStage(host, {
     model,
     views: { whole, close: { dir: dir || whole.dir, at: spot, r: close }, ...views },
-    start: 'whole', still, flip, near: Math.min(180, close * 1.6),
+    start: 'whole', still, flip, near: Math.min(180, close * 1.6), style: look3,
   });
-  const { parts, scene, camera } = stage;
+  const { parts, scene, camera, painted } = stage;
   // A tube drawn along a line, in place of a part that has gaps in the model.
   for (const [name, { line, r }] of Object.entries(tubes)) {
     parts[name] = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line.map(vec)), 160, r, 14);
     parts[name].setAttribute('rest', parts[name].attributes.position);
   }
+  // The outer ankle straps, strand by strand, in place of the model's short stubs.
+  const bands = painted && region === 'foot' ? [['front_strap', straps.front], ['low_strap', straps.low]].map(([name, lines]) => {
+    const band = makeLigament(lines, [-1, 0.16, 0.8]);
+    parts[name] = band.mesh.geometry;
+    parts[name].setAttribute('rest', parts[name].attributes.position);
+    band.material.dispose();
+    let last = -1;
+    return { name, pull(hurt) { if (Math.abs(hurt - last) > 0.004) { last = hurt; band.update(HOLD, { hurt, tear: hurt * 0.4 }); } } };
+  }) : [];
+  for (const band of bands) band.pull(0);
+  const airway = painted && paint.airway ? makeAirway() : null;
+  if (airway) scene.add(airway.group);
   const body = new THREE.Group();
   body.scale.x = flip;
   scene.add(body);
 
   const shared = {
-    uSpot: { value: at }, uSpread: { value: spread }, uTime: { value: 0 }, uBeat: { value: 0.5 }, uTint: { value: tint ? new THREE.Color(tint) : RED.clone() },
+    uSpot: { value: at }, uSpread: { value: spread }, uTime: { value: 0 }, uBeat: { value: 0.5 }, uTint: { value: tint ? new THREE.Color(tint) : painted ? new THREE.Color(0xd23c2f) : RED.clone() },
   };
+  // Painted skin is solid, with a window cut in it. The window moves with the view.
+  const windows = { close: { at: at.clone().addScaledVector(vec(dir || whole.dir).normalize(), -(paint.deep || 0)).toArray(), r: [close * 0.84, close * 0.84] }, whole: lens, ...paint.windows };
+  const windowFor = (view) => { const w = windows[view] || windows.whole || windows.close; return { at: vec(w.at), r: new THREE.Vector2(...w.r) }; };
+  const window3 = windowFor('whole');
+  let windowGoal = window3;
   const drawn = {};
   for (const [name, geometry] of Object.entries(parts)) {
-    const [color, order] = style(name);
+    const [plain, usual] = style(name);
+    const { color, ...look } = painted ? { ...(LOOKS[name] || BARE), ...paint.parts?.[name] } : { color: plain };
+    if (painted && (name === 'skin' || name === 'ear')) look.lens = { ...window3, base: base[name], reach: name === 'ear' ? 1e4 : 4 };
+    const order = look.lens ? 0 : usual; // painted skin is solid, so it goes first
     const { at: breakAt = [0, 0, 0], dir: along = [0, 1, 0], r: size = 1e4, gap = 1.3, shift } = crack.find((c) => c.part === name) || {};
     const own = {
       uLocal: { value: name === 'skin' || local.includes(name) ? 1 : 0 }, uHurt: { value: 0 }, uSwell: { value: 0 }, uWave: { value: 0 }, uPale: { value: 0 },
@@ -243,9 +277,11 @@ export async function createBody(host, { model, picture, side, still, onTap, onM
     };
     const uniforms = { ...shared, ...own };
     const side3 = name === 'skin' ? THREE.FrontSide : THREE.DoubleSide;
-    const material = dress(new THREE.MeshStandardMaterial({ color, roughness: order === 10 ? 0.72 : 0.5, transparent: true, depthWrite: false, side: side3 }), uniforms, open, true);
+    const material = dress(new THREE.MeshStandardMaterial({ color, roughness: order === 10 ? 0.72 : 0.5, transparent: true, depthWrite: false, side: side3 }), uniforms, open, true, painted && name === 'skin' && arms);
     const depth = dress(new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: side3 }), uniforms, open, false);
     depth.onBeforeCompile = ((build) => (s) => { build(s); s.fragmentShader = s.fragmentShader.replace(/#include <emissivemap_fragment>[^\n]*\n[^\n]*/, ''); })(depth.onBeforeCompile);
+    material.userData.paint = look;
+    depth.userData.paint = { cut: look.cut, skip: !!look.lens || look.skip };
     const front = new THREE.Mesh(geometry, depth);
     const mesh = new THREE.Mesh(geometry, material);
     front.renderOrder = order;
@@ -256,7 +292,7 @@ export async function createBody(host, { model, picture, side, still, onTap, onM
     if (fixed.includes(name)) front.scale.x = mesh.scale.x = flip;
     body.add(front, mesh);
     geometry.computeBoundingBox();
-    drawn[name] = { front, mesh, own, order, middle: geometry.boundingBox.getCenter(new THREE.Vector3()) };
+    drawn[name] = { front, mesh, own, order, full: look.full === true ? base[name] : look.full || 1, middle: geometry.boundingBox.getCenter(new THREE.Vector3()) };
   }
 
   const lumps = plugs.map(({ at: p, size, color, rough, seed, order = 3.6, gloss }) => {
@@ -273,6 +309,7 @@ export async function createBody(host, { model, picture, side, still, onTap, onM
     const curves = path.lines.map((line) => new THREE.CatmullRomCurve3(line.map(vec)));
     const count = path.count || 16;
     const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(path.size || 2.6, 14, 10), new THREE.MeshStandardMaterial({ color: path.color, roughness: 0.3, emissive: path.color, emissiveIntensity: 0.35, depthTest: !path.through, transparent: true }), count * curves.length);
+    mesh.material.userData.paint = { wet: 0.6, fine: true, behind: path.through && window3 };
     mesh.renderOrder = path.through ? 25 : 2;
     mesh.frustumCulled = false;
     body.add(mesh);
@@ -293,7 +330,7 @@ export async function createBody(host, { model, picture, side, still, onTap, onM
     };
   }
 
-  const halo = makeHalo(0xffd166);
+  const halo = makeHalo(painted ? MARK : 0xffd166);
   halo.sprite.position.copy(at);
   body.add(halo.sprite);
 
@@ -319,18 +356,23 @@ export async function createBody(host, { model, picture, side, still, onTap, onM
     clock = still ? 0.35 : clock + dt;
     chase(now, goal, (k) => (still ? 1 : 1 - Math.exp(-dt * (slow && !/^(alpha|ice|wrap|halo)/.test(k) ? 0.55 : 4))));
     const beat = still ? 0.5 : 0.5 + 0.5 * Math.sin(time / 420);
+    const glide = still ? 1 : 1 - Math.exp(-dt * 3.5);
+    window3.at.lerp(windowGoal.at, glide);
+    window3.r.lerp(windowGoal.r, glide);
     shared.uTime.value = clock;
     shared.uBeat.value = beat;
-    for (const [name, { front, mesh, own, order }] of Object.entries(drawn)) {
-      const a = now[`alpha ${name}`] || 0;
+    for (const [name, { front, mesh, own, order, full }] of Object.entries(drawn)) {
+      const a = Math.min(1, (now[`alpha ${name}`] || 0) / full);
       front.visible = mesh.visible = a > 0.01;
       mesh.material.opacity = a;
       // A faint part is drawn later, so it never hides what is behind it.
-      const later = a < 0.6 && order < 19 ? 4.2 : 0;
+      const later = a < 0.6 && order < 19 && order ? 4.2 : 0;
       front.renderOrder = order + later;
       mesh.renderOrder = order + later + 0.3;
       own.uHurt.value = name === 'skin' ? now.sore : now[`hurt ${name}`] || 0;
-      own.uSwell.value = (name === 'skin' ? now.puff : now[`swell ${name}`] || 0) - (narrow.includes(name) ? now.narrow : 0);
+      const band = bands.find((b) => b.name === name);
+      band?.pull(own.uHurt.value);
+      own.uSwell.value = (name === 'skin' ? now.puff : band ? 0 : now[`swell ${name}`] || 0) - (narrow.includes(name) ? now.narrow : 0);
       own.uWave.value = wavy.includes(name) ? now.wave * 1.6 : 0;
       own.uPale.value = pale.includes(name) ? now.pale : 0;
       own.uCrack.value = crack.some((c) => c.part === name) ? now.crack : 0;
@@ -338,6 +380,13 @@ export async function createBody(host, { model, picture, side, still, onTap, onM
     }
     for (const mesh of lumps) { mesh.visible = now.plug > 0.02; mesh.scale.setScalar(Math.max(0.01, now.plug)); }
     beads?.(now.flow, clock);
+    if (airway) {
+      // Always faces the viewer, in front of the lower lung.
+      airway.set(Math.min(1, now.narrow / 1.5), now.zoom);
+      airway.group.quaternion.copy(camera.quaternion);
+      airway.group.position.set(43, -38, 130).applyQuaternion(camera.quaternion).add(at);
+      airway.group.scale.setScalar(Math.max(0.01, now.zoom * 0.84));
+    }
     halo.set(now.halo, time, still, 0.075);
     if (pack) { pack.visible = now.ice > 0.01; pack.material.opacity = now.ice * 0.8; }
     if (cover) { cover.visible = now.wrap > 0.01; cover.material.opacity = now.wrap; }
@@ -353,12 +402,13 @@ export async function createBody(host, { model, picture, side, still, onTap, onM
 
   return {
     show({ view, slow: gentle, tag, skinFrom, ...look }) {
-      const next = flatten(base, look);
+      const next = flatten(base, { zoom: view === 'close' ? 1 : 0, ...look });
       for (const k of new Set([...Object.keys(now), ...Object.keys(next)])) { now[k] ??= 0; next[k] ??= 0; }
       goal = next;
       if (skinFrom !== undefined && !still) now['alpha skin'] = skinFrom;
       slow = !!gentle;
       label = tag ? (Array.isArray(tag.at) ? vec(tag.at) : drawn[tag.at]?.middle || (crack[0] ? vec(crack[0].at) : at)) : null;
+      windowGoal = windowFor(view || 'whole');
       stage.go(view || 'whole');
     },
     dispose: stage.dispose,

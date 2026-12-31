@@ -2,6 +2,7 @@
 // and a stitched cut. Drawn from scratch, with no model file. Plain three.js.
 import * as THREE from 'three';
 import { makeHalo, vec } from './belly.js';
+import { MARK } from './paint.js';
 import { chase, createStage } from './stage.js';
 
 const HALF = [50, 23, 30]; // half the block: wide, tall, deep. The skin's surface is y = 0.
@@ -32,12 +33,12 @@ const KINDS = {
 };
 const REST = { bumps: 0, sore: 0, pus: 0, drain: 0, packing: 0, open: 0, closed: 0, cover: 0, halo: 0, streak: 0 };
 
-export async function createSkin(host, { picture, still, onTap, onMove }) {
+export async function createSkin(host, { picture, still, style, onTap, onMove }) {
   const { kind, closeWith = 'stitches' } = picture;
   const { bumps, power } = KINDS[kind];
   const spot = vec(picture.spot);
-  const stage = await createStage(host, { model: null, views: VIEWS, start: 'whole', still, near: 70 });
-  const { scene } = stage;
+  const stage = await createStage(host, { model: null, views: VIEWS, start: 'whole', still, near: 70, style });
+  const { scene, painted } = stage;
   const u = {
     uBumps: { value: Array.from({ length: MANY }, (_, i) => new THREE.Vector4(...(bumps[i] || [0, 0, 1, 0]))) },
     uRise: { value: 0 }, uSore: { value: 0 }, uPus: { value: 0 }, uDrain: { value: 0 }, uOpen: { value: 0 }, uStreak: { value: 0 }, uBeat: { value: 0.5 }, uLine: { value: kind === 'cut' ? 1 : 0 },
@@ -103,6 +104,7 @@ export async function createSkin(host, { picture, still, onTap, onMove }) {
         diffuseColor.rgb = tone;`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.5, 0.03, 0.02) * uSore * uBeat * 0.16 * step(-3.0, vP.y);');
   };
+  material.userData.paint = { wet: 0.2, pores: 0.08, block: true };
   const block = new THREE.Mesh(g, material);
   block.frustumCulled = false;
   scene.add(block);
@@ -168,7 +170,7 @@ export async function createSkin(host, { picture, still, onTap, onMove }) {
   bandage.position.set(0, 3.4, 3);
   scene.add(strip, bandage);
 
-  const halo = makeHalo(0xffd166);
+  const halo = makeHalo(painted ? MARK : 0xffd166);
   halo.sprite.position.copy(spot);
   scene.add(halo.sprite);
 

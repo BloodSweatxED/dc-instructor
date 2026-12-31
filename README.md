@@ -69,6 +69,8 @@ Most need no report. The clinician picks what applies (side, tests that looked n
 
 **In testing.** The 3D pictures and the illustration tab are hidden from everyone for now. Add `?review=1` to the address to see them. To release one, set it to `true` in `src/lib/features.js`.
 
+**Picture style.** Each picture can be shown two ways, and a switch on the patient's screen changes between them. **Painted** looks like a plate in an anatomy book: solid skin with a window cut in it, ink lines, and paper. **3D** is the see-through body on a dark screen. Painted comes first, and the device remembers the last choice. Both use the same models, steps, and words. A device that cannot paint shows 3D with no switch. A slow device paints with fewer pixels.
+
 **Approving a picture.** A picture stays hidden until its id is in `src/injury/approved.js`. To see the drafts, add `?review=1` to the address. They are marked as drafts, on the patient's screen too. `node scripts/review-sheet.mjs sheet.html` writes every line, English beside Spanish, with its sources, for the clinician and the translator.
 
 **Asking for a picture.** If nothing matches, the user can request it. The problem and an optional note are saved to the `picture_requests` table. Dates and record numbers are removed from both, and likely names from the note. The app can add a request but cannot read, change, or delete one. To see what people want most, run the query at the top of `supabase/migrations/003_picture_requests.sql`.
@@ -84,6 +86,7 @@ Most need no report. The clinician picks what applies (side, tests that looked n
 - `topics/` holds 33 pictures, one object each: the words, the choices, the 3D parts, the sources, and what typed text it matches. `topics/common.js` holds the lines they share. `body-scene.js` and `skin-scene.js` draw them.
 - `*-words.js` holds the words for the three report pictures, and `*-report.js` reads their reports.
 - `*-scene.js` draws with three.js, on top of the shared `stage.js`. It loads only when a picture is opened.
+- `paint.js` turns a scene into a painting. `paint-looks.js` says how each body part is painted and where the skin opens for each picture. `airway.js` and `ligament.js` draw the cut air tube and the ankle straps.
 - `catalog.js` lists every picture and finds the ones that match typed text.
 - `*Setup.jsx` is the clinician's side, and `PatientView.jsx` is the patient's.
 - `public/voice/` holds the read-aloud recordings, one per line, made with the open Kokoro voice model (Apache 2.0). After changing any wording, run `scripts/record-voice.py`. A test fails if a line has no recording.

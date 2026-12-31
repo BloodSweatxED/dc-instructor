@@ -9,7 +9,7 @@
 
 export const TEXT = {
   en: {
-    model: '3D model of the womb. Drag to turn it.', loading: 'Loading the 3D picture',
+    model: '3D model of the womb. Drag to turn it.', loading: 'Loading the picture',
     womb: 'The womb', wombName: 'uterus', tube: 'The tube', tubeName: 'fallopian tube',
     knowTitle: 'What we know', know: 'Your pregnancy test is positive.', unseen: 'We cannot see where the pregnancy is yet.',
     startTitle: 'How it should go', start: 'A pregnancy starts in a tube. Then it moves into the womb to grow.',
@@ -27,7 +27,7 @@ export const TEXT = {
     yes: 'Yes. The test helps keep you safe.', no: 'Please do not wait. Get the test in 2 days, even if you feel fine.',
   },
   es: {
-    model: 'Modelo 3D de la matriz. Arrastre para girarlo.', loading: 'Cargando la imagen en 3D',
+    model: 'Modelo 3D de la matriz. Arrastre para girarlo.', loading: 'Cargando la imagen',
     womb: 'La matriz', wombName: 'útero', tube: 'El tubo', tubeName: 'trompa de Falopio',
     knowTitle: 'Lo que sabemos', know: 'Su prueba de embarazo es positiva.', unseen: 'Todavía no podemos ver dónde está el embarazo.',
     startTitle: 'Cómo debe ser', start: 'El embarazo empieza en un tubo. Luego pasa a la matriz para crecer.',
