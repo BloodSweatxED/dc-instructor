@@ -125,9 +125,12 @@ Committed:
 - Manifest
 - Retrieval eval JSON
 
+The eval JSON keeps the link and scores for A.D.A.M. encyclopedia pages (`/ency/`), but not their words, which are copyrighted. The scripts leave them out.
+
 Local only:
 
 - Chroma database files
 - Downloaded raw XML cache
 - Python virtual environment
 - Local model/package caches
+- RAG smoke test results, `knowledge/evals/rag_smoke_*.json`, which hold that text in full

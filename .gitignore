@@ -12,3 +12,5 @@ knowledge/db/
 knowledge/data/raw/
 knowledge/data/cache/
 knowledge/.cache/
+# Holds copyrighted A.D.A.M. text, and AI drafts that repeat it. Keep it local.
+knowledge/evals/rag_smoke_*.json
