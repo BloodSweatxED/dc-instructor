@@ -1070,6 +1070,20 @@ def query_collection(
     return rows_by_query
 
 
+# MedlinePlus "ency" pages belong to A.D.A.M., so their words are never saved in a
+# committed file. MedlinePlus's own topic summaries are public domain, and stay.
+LEFT_OUT = "(text left out: copyrighted by A.D.A.M., read it at the url)"
+
+
+def without_encyclopedia_text(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {**row, **{key: LEFT_OUT for key in ("text", "preview") if key in row}}
+        if "/ency/" in row["url"]
+        else row
+        for row in rows
+    ]
+
+
 def test_retrieval(args: argparse.Namespace) -> None:
     eval_rows = {
         "pipeline_version": PIPELINE_VERSION,
@@ -1096,6 +1110,8 @@ def test_retrieval(args: argparse.Namespace) -> None:
             )
             print(f"      {row['preview']}...")
 
+    for query_row in eval_rows["queries"]:
+        query_row["results"] = without_encyclopedia_text(query_row["results"])
     args.eval_path.parent.mkdir(parents=True, exist_ok=True)
     args.eval_path.write_text(json.dumps(eval_rows, indent=2) + "\n", encoding="utf-8")
     print(f"\nRetrieval eval: {args.eval_path}")
@@ -1127,6 +1143,8 @@ def test_retrieval_v1(args: argparse.Namespace) -> None:
             )
             print(f"      {row['preview']}...")
 
+    for query_row in eval_rows["queries"]:
+        query_row["results"] = without_encyclopedia_text(query_row["results"])
     args.eval_path.parent.mkdir(parents=True, exist_ok=True)
     args.eval_path.write_text(json.dumps(eval_rows, indent=2) + "\n", encoding="utf-8")
     print(f"\nRetrieval eval: {args.eval_path}")
@@ -1158,8 +1176,8 @@ def compare_retrieval(args: argparse.Namespace) -> None:
         "queries": [
             {
                 "query": v0_row["query"],
-                "v0_results": v0_row["results"],
-                "v1_results": v1_row["results"],
+                "v0_results": without_encyclopedia_text(v0_row["results"]),
+                "v1_results": without_encyclopedia_text(v1_row["results"]),
             }
             for v0_row, v1_row in zip(v0_rows, v1_rows, strict=True)
         ],

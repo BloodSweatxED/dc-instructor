@@ -127,7 +127,7 @@ This does not cover:
 
 - The names BloodSweatxED and DC Instructor, and the background photo (`public/bronx-night.jpg`). Those are not licensed for reuse.
 - The 3D models in `public/models/`. Each keeps the license and credit listed in `public/models/README.md`.
-- The text in `knowledge/` that is quoted from MedlinePlus. It belongs to its publishers, and some of it is copyrighted by A.D.A.M.
+- The text in `knowledge/` that is quoted from MedlinePlus, from the National Library of Medicine. Saved versions of this repo from before January 2027 also hold quotes from the A.D.A.M. Medical Encyclopedia, which are copyrighted by A.D.A.M. and not ours to share.
 - The Bungee font and the npm packages, which have their own licenses.
 
 This is a teaching aid for clinicians, not medical advice. Anyone who reuses it is responsible for their own clinical review.
