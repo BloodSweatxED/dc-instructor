@@ -64,6 +64,8 @@ test('generate sends the whole note and extra instructions, and reports a confli
   const sent = claudeCalls()[0].body.messages[0].content;
   assert.match(sent, /FINAL DX sphenoid sinusitis/);
   assert.match(sent, /See ENT/);
+  assert.match(claudeCalls()[0].body.system, /do not repeat, reword, or mention them/);
+  assert.equal(evts[0].checks, false);
   assert.equal(evts.find((e) => e.type === 'flag').text, 'Mismatch.');
   assert.equal(textOf(evts), 'DIAGNOSIS:\nX');
   assert.equal(evts.at(-1).complete, true);

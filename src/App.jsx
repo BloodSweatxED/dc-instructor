@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Header from './components/Header.jsx';
 import InputPanel from './components/InputPanel.jsx';
 import OutputPanel from './components/OutputPanel.jsx';
-import RatingModal from './components/RatingModal.jsx';
+import CheckModal from './components/CheckModal.jsx';
 import { generateInstructions, translateInstructions, generateImage } from './lib/api.js';
 import { redactPHI } from './lib/phiRedact.js';
 import { scrub } from './lib/scrub.js';
@@ -38,7 +38,8 @@ export default function App() {
   const [blocked, setBlocked] = useState(null);
   const [error, setError] = useState(null);
 
-  const [rating, setRating] = useState(null);
+  const [checkId, setCheckId] = useState(null); // generation the pass/fail check is about
+  const checkTimer = useRef(null);
   const [redactionMeta, setRedactionMeta] = useState(null);
 
   useEffect(() => { getGenerationCount().then(setCount); }, []);
@@ -51,6 +52,9 @@ export default function App() {
     setIncomplete(false);
     setGeneration(null);
     setImage(null);
+    // A check must never outlive the instructions it asks about.
+    clearTimeout(checkTimer.current);
+    setCheckId(null);
     setBusy(true);
 
     try {
@@ -79,6 +83,8 @@ export default function App() {
         },
       );
       setStreaming(false);
+      // The clinician's own words, exactly as typed. The AI never rewrites them.
+      if (extra.trim()) setInstructions((prev) => `${prev.trimEnd()}\n\nADDITIONAL INSTRUCTIONS:\n${extra.trim()}`);
       setGeneration({ id: meta.generation_id || null, readingLevel: readingLevelLabel(level) });
       if (!meta.complete) {
         setIncomplete(true);
@@ -101,8 +107,8 @@ export default function App() {
       }
 
       const n = recordGeneration();
-      if (shouldShowRating(n) && meta.generation_id) {
-        setTimeout(() => setRating({ generationId: meta.generation_id }), 8000);
+      if (shouldShowRating(n) && meta.generation_id && meta.complete && meta.checks) {
+        checkTimer.current = setTimeout(() => setCheckId(meta.generation_id), 8000);
       }
     } catch (e) {
       setStreaming(false);
@@ -207,10 +213,12 @@ export default function App() {
         </footer>
       </div>
 
-      {rating && (
-        <RatingModal
-          generationId={rating.generationId}
-          onClose={() => setRating(null)}
+      {checkId && (
+        <CheckModal
+          key={checkId}
+          generationId={checkId}
+          translated={!!translation && !translation.busy}
+          onClose={() => setCheckId(null)}
         />
       )}
     </div>

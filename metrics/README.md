@@ -60,6 +60,8 @@ the schema.
 ## If you ever need to query Supabase directly
 
 - Ratings are `ratings.stars` (1–5). There is no `ratings.rating`.
+- Stars are the v1 record and stopped growing when pass/fail checks replaced
+  them. Checks go to a Google Sheet (`sheets/README.md`), not `/api/metrics`.
 - `generations.rating` existed but was never written to; migration `002` drops it.
 - `reading_level` and `language` are free text. `logGeneration()` normalizes
   them on write, and `metrics.js` normalizes again on read so older rows group

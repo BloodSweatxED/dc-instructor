@@ -59,7 +59,7 @@ export default function InputPanel({
           value={extra}
           onChange={(e) => setExtra(e.target.value)}
           rows={2}
-          placeholder="e.g. No weight bearing until ortho visit. Work note for 3 days."
+          placeholder="Added word for word, so no patient details. e.g. No weight bearing until ortho visit."
           className="mt-1.5 field resize-y"
         />
       </div>
