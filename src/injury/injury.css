@@ -42,18 +42,18 @@
 .injury .status { position: absolute; inset: 0; margin: auto; height: 2em; text-align: center; font-size: 18px; }
 .injury .hint { position: absolute; bottom: 8px; inset-inline: 0; margin: 0; text-align: center; font-size: 15px; color: var(--soft); pointer-events: none; }
 .injury .tag {
-  position: absolute; left: 0; top: 0; margin: -46px 0 0 26px; padding: 6px 12px; transform: translateY(-100%); border-radius: 10px;
+  position: absolute; left: 0; top: 0; margin: -46px 0 0 26px; padding: 6px 12px; transform: translate(var(--slide, 0px), -100%); border-radius: 10px;
   background: #fff; color: #10222f; font-size: 14px; line-height: 1.25; pointer-events: none; white-space: nowrap;
 }
 .injury .tag b { display: block; font-size: 19px; }
 .injury.painted .tag { box-shadow: 0 0 0 1.5px #2a1216; color: #2a1216; }
 .injury .tag::after {
-  content: ''; position: absolute; left: -26px; top: calc(100% + 46px); width: 58px; height: 3px; border-radius: 2px;
+  content: ''; position: absolute; left: calc(-26px - var(--slide, 0px)); top: calc(100% + 46px); width: 58px; height: 3px; border-radius: 2px;
   background: #fff; box-shadow: 0 0 0 1px rgb(16 34 47 / 0.55); transform-origin: 0 50%; rotate: -52deg;
 }
 .injury.painted .tag::after { background: #2a1216; box-shadow: none; }
-.injury .tag.flip { margin-left: -26px; transform: translate(-100%, -100%); }
-.injury .tag.flip::after { left: auto; right: -26px; transform-origin: 100% 50%; rotate: 52deg; }
+.injury .tag.flip { margin-left: -26px; transform: translate(calc(var(--slide, 0px) - 100%), -100%); }
+.injury .tag.flip::after { left: auto; right: calc(var(--slide, 0px) - 26px); transform-origin: 100% 50%; rotate: 52deg; }
 .injury .sides { position: absolute; inset: 6px 10px auto; display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; color: var(--soft); pointer-events: none; }
 .injury .sides span { padding: 2px 8px; border-radius: 8px; background: var(--veil); }
 .injury .sides.turned { flex-direction: row-reverse; }

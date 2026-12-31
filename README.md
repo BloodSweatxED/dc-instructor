@@ -90,9 +90,9 @@ Most need no report. The clinician picks what applies (side, tests that looked n
 - `catalog.js` lists every picture and finds the ones that match typed text.
 - `*Setup.jsx` is the clinician's side, and `PatientView.jsx` is the patient's.
 - `public/voice/` holds the read-aloud recordings, one per line, made with the open Kokoro voice model (Apache 2.0). After changing any wording, run `scripts/record-voice.py`. A test fails if a line has no recording.
-- `scripts/build-*-model*.py` rebuild the 3D models. Keep the credit lines in the app. **The licenses need a decision before launch.** See `public/models/README.md`.
+- `scripts/build-*-model*.py` rebuild the 3D models. Keep the credit lines in the app. See `public/models/README.md`.
 
-A test keeps the English at or below 6th grade. **All of the wording still needs clinical review (see `[CLINICIAN_REVIEW_NEEDED]`), and the Spanish needs a qualified translator.**
+A test keeps the English at or below 6th grade. **A picture's wording is reviewed by the clinician before its id goes in `approved.js`. The Spanish still needs a qualified translator.**
 
 ## Additional instructions
 
@@ -118,3 +118,16 @@ These replaced star ratings. The `ratings` table in Supabase is the v1 record an
 - ED note content is never written to the DB. Only `condition_input` (chief complaint) is stored, and only the first 200 chars.
 - A picture request stores the problem and the optional note. Dates and record numbers are removed from both, and likely names from the note.
 - All Anthropic / Stability calls go through Netlify Functions; the browser bundle contains no third-party API keys.
+
+## License
+
+The code and the text of this app are © BloodSweatxED, shared under the [Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/) (full text in `LICENSE`). You may use and change them, also commercially, if you credit BloodSweatxED, link to the license, say what you changed, and share your version under the same license. They come with no warranty.
+
+This does not cover:
+
+- The names BloodSweatxED and DC Instructor, and the background photo (`public/bronx-night.jpg`). Those are not licensed for reuse.
+- The 3D models in `public/models/`. Each keeps the license and credit listed in `public/models/README.md`.
+- The text in `knowledge/` that is quoted from MedlinePlus. It belongs to its publishers, and some of it is copyrighted by A.D.A.M.
+- The Bungee font and the npm packages, which have their own licenses.
+
+This is a teaching aid for clinicians, not medical advice. Anyone who reuses it is responsible for their own clinical review.

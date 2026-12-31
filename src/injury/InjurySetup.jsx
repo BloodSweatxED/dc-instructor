@@ -18,6 +18,8 @@ const LONG = 80; // longer than this is a pasted report, not a typed problem
 
 const link = (href, text) => <a className="underline" href={href}>{text}</a>;
 const BY = link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0');
+const BY_SA = link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0');
+const CODE = <> This app's {link('https://github.com/BloodSweatxED/dc-instructor', 'code')} is shared under {BY_SA}.</>;
 const BODYPARTS = <>BodyParts3D, © The Database Center for Life Science, licensed under {link('https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en', 'CC Attribution-Share Alike 2.1 Japan')}</>;
 const HUBMAP = <>3D anatomy adapted from the HuBMAP CCF 3D Reference Object Library, licensed under {BY}. We cropped, simplified, and recolored it.</>;
 const CREDITS = {
@@ -26,7 +28,7 @@ const CREDITS = {
   pregnancy: <>{HUBMAP} The pregnancy is our drawing, and is not to scale.</>,
   hand: <>3D bones and skin adapted from {BODYPARTS}. We cropped, simplified, and recolored them. The break is our drawing.</>,
   skin: <>The skin is our drawing. It is not to scale.</>,
-  topic: <>3D anatomy adapted from {BODYPARTS}, and from {link('https://github.com/Z-Anatomy/Models-of-human-anatomy', 'Z-Anatomy')} by way of {link('https://github.com/musi27/live-anatomy-atlas', 'Live Anatomy Atlas')}, licensed under {link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0')}. Inner ear from {link('https://doi.org/10.1038/sdata.2018.297', 'OpenEar')}, {BY}. Surface of the brain from {link('https://brainder.org/research/brain-for-blender/', 'Brain for Blender')} by Anderson Winkler, {link('https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0')}. We cropped, simplified, and recolored it. What is wrong with each part is our drawing.</>,
+  topic: <>3D anatomy adapted from {BODYPARTS}, and from {link('https://github.com/Z-Anatomy/Models-of-human-anatomy', 'Z-Anatomy')} by way of {link('https://github.com/musi27/live-anatomy-atlas', 'Live Anatomy Atlas')}, licensed under {BY_SA}. Inner ear from {link('https://doi.org/10.1038/sdata.2018.297', 'OpenEar')}, {BY}. Surface of the brain from {link('https://brainder.org/research/brain-for-blender/', 'Brain for Blender')} by Anderson Winkler, {link('https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0')}. We cropped, simplified, and recolored it. What is wrong with each part is our drawing.</>,
 };
 
 function Choices({ entries, onPick }) {
@@ -85,7 +87,7 @@ export default function InjurySetup({ language, start, samples, review = reviewi
             {Setup
               ? <Setup key={kind} report={isReport ? text : ''} onShow={(options) => setSeen({ kind, options, draft: entry.draft })} {...(kind === 'stone' && stoneReader)} />
               : <TopicSetup key={kind} topic={entry} onShow={(options) => setSeen({ kind, options, draft: entry.draft })} />}
-            <p className="text-xs text-steel leading-snug">{CREDITS[kind] || CREDITS[entry.region] || CREDITS.topic}</p>
+            <p className="text-xs text-steel leading-snug">{CREDITS[kind] || CREDITS[entry.region] || CREDITS.topic}{CODE}</p>
           </>
         )}
 
