@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { canPaint, createPainter } from './paint.js';
 
 const BG = 0x10222f;
 
@@ -30,8 +31,11 @@ export function fadeTop(material, from, to, extra = {}) {
 }
 
 // Glassy: clear where it faces you, solid at the outline.
-export const GLASS = `float edge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.0);
-      diffuseColor.a = mix(diffuseColor.a, 1.0, edge * 0.85);`;
+export const GLASS = `
+      #ifndef PAINTED
+      float edge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.0);
+      diffuseColor.a = mix(diffuseColor.a, 1.0, edge * 0.85);
+      #endif`;
 
 function plainGeometry(mesh) {
   // The file stores compact integers. Unpack them so they can be deformed.
@@ -62,13 +66,17 @@ export function chase(now, goal, rate) {
 }
 
 // `views` says where the camera looks from (dir), at (at), and how much it must
-// fit (r). `flip` is -1 when the picture is mirrored.
-export async function createStage(host, { model, views, start, still, flip = 1, near = 180 }) {
+// fit (r). `flip` is -1 when the picture is mirrored. `style` is '3d' or
+// 'painted' (see paint.js).
+export async function createStage(host, { model, views, start, still, flip = 1, near = 180, style = '3d' }) {
   // The skin close-up is drawn from scratch and brings no model.
   const gltf = model && await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await model, '');
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  renderer.setPixelRatio(sharp);
   renderer.setClearColor(BG);
+  const painter = style === 'painted' && canPaint(renderer) ? createPainter(renderer) : null;
+  host.dataset.style = painter ? 'painted' : '3d'; // what the device could really do
   host.append(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -86,9 +94,10 @@ export async function createStage(host, { model, views, start, still, flip = 1, 
   gltf?.scene.traverse((o) => { if (o.isMesh) parts[/^mesh_\d+$/.test(o.name) ? o.parent.name : o.name] = plainGeometry(o); });
 
   const controls = new OrbitControls(camera, renderer.domElement);
-  Object.assign(controls, { enablePan: false, enableDamping: !still, dampingFactor: 0.08, minDistance: near, maxDistance: 1600, rotateSpeed: 0.8 });
-  let flight = null;
-  controls.addEventListener('start', () => { flight = null; });
+  Object.assign(controls, { enablePan: false, enableDamping: !still, dampingFactor: 0.08, minDistance: near, maxDistance: Math.max(1600, ...Object.values(views).map((v) => v.r * 5.2)), rotateSpeed: 0.8 });
+  let flight = null; let held = false;
+  controls.addEventListener('start', () => { flight = null; held = true; });
+  controls.addEventListener('end', () => { held = false; });
   const place = (name) => {
     const { dir, at, r } = views[name] || views[start];
     const target = new THREE.Vector3(at[0] * flip, at[1], at[2]);
@@ -97,8 +106,10 @@ export async function createStage(host, { model, views, start, still, flip = 1, 
     return { target, position };
   };
   let view = start;
+  let due = true; // draw the next picture without waiting
   const go = (name, jump = false) => {
     view = name;
+    due = true;
     const to = place(name);
     if (jump || still) {
       controls.target.copy(to.target); camera.position.copy(to.position); flight = null;
@@ -107,29 +118,51 @@ export async function createStage(host, { model, views, start, still, flip = 1, 
     }
   };
 
+  let quality = 1;
   const fit = () => {
     const { clientWidth: w, clientHeight: h } = host;
     if (!w || !h) return;
+    // Paint is soft, so a big screen does not need every pixel.
+    renderer.setPixelRatio(painter ? Math.min(sharp, Math.sqrt(1.6e6 / (w * h))) * quality : sharp);
     renderer.setSize(w, h);
+    painter?.resize();
+    due = true;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    go(view, true);
   };
-  const resize = new ResizeObserver(fit);
+  const resize = new ResizeObserver(() => { fit(); go(view, true); });
   resize.observe(host);
   fit();
+  go(view, true);
 
   const point = new THREE.Vector3();
   let frame = 0;
 
+  // Painting costs more. A slow device gets a coarser picture, not a jerky one.
+  let slow = 0; let drawn = 0;
+  const keepUp = (wait) => {
+    slow += wait > 55;
+    if (++drawn < 6) return;
+    if (slow > 4 && quality > 0.55) { quality *= 0.75; fit(); }
+    slow = 0; drawn = 0;
+  };
+
   return {
-    parts, scene, camera, controls, go,
+    parts, scene, camera, controls, go, painted: !!painter,
 
     // `before` runs ahead of each picture, `after` once it is drawn.
     run(before, after) {
-      let last = performance.now();
+      let last = performance.now(); let seen = last; let wait = 0;
+      painter?.dress(scene);
       const draw = (time) => {
         frame = requestAnimationFrame(draw);
+        wait = Math.max(wait, time - seen);
+        seen = time;
+        // 30 pictures a second is plenty for paint, and 8 when nothing moves.
+        if (painter && !due && time - last < (still && !held ? 120 : 28)) return;
+        due = false;
+        if (painter) keepUp(wait);
+        wait = 0;
         const dt = Math.min(0.05, (time - last) / 1000);
         last = time;
         before(dt, time);
@@ -141,7 +174,8 @@ export async function createStage(host, { model, views, start, still, flip = 1, 
           if (flight.t === 1) flight = null;
         }
         controls.update();
-        renderer.render(scene, camera);
+        if (painter) painter.render(scene, camera, camera.position.distanceTo(controls.target));
+        else renderer.render(scene, camera);
         after?.();
       };
       frame = requestAnimationFrame(draw);
@@ -175,7 +209,9 @@ export async function createStage(host, { model, views, start, still, flip = 1, 
       resize.disconnect();
       controls.dispose();
       scene.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
+      painter?.dispose();
       renderer.dispose();
+      renderer.forceContextLoss(); // a phone allows only a few at a time
       renderer.domElement.remove();
     },
   };

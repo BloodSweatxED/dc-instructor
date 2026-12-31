@@ -10,11 +10,11 @@ export const PICTURES = { ankle, stone, pregnancy, ...Object.fromEntries(TOPICS.
 export const UI = {
   en: {
     back: 'Back', next: 'Next', done: 'Again', close: 'Close', listen: 'Listen', stop: 'Stop',
-    draft: 'Draft. Not ready for patients.', turn: 'Drag to turn', failed: 'The 3D picture did not load.', right: 'Your right', left: 'Your left',
+    draft: 'Draft. Not ready for patients.', turn: 'Drag to turn', failed: 'The picture did not load.', right: 'Your right', left: 'Your left', style: 'Picture style', painted: 'Painted',
   },
   es: {
     back: 'Atrás', next: 'Siguiente', done: 'Otra vez', close: 'Cerrar', listen: 'Escuchar', stop: 'Parar',
-    draft: 'Borrador. No está listo para pacientes.', turn: 'Arrastre para girar', failed: 'La imagen 3D no se pudo cargar.', right: 'Su derecha', left: 'Su izquierda',
+    draft: 'Borrador. No está listo para pacientes.', turn: 'Arrastre para girar', failed: 'La imagen no se pudo cargar.', right: 'Su derecha', left: 'Su izquierda', style: 'Estilo de la imagen', painted: 'Pintura',
   },
 };
 

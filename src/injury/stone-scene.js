@@ -1,6 +1,8 @@
 // Kidneys, ureters, bladder, and one stone, drawn at its reported size and place.
 import * as THREE from 'three';
 import { RED, addBody, facing, glass, makeHalo, nudge, vec } from './belly.js';
+import { MARK } from './paint.js';
+import { LOOKS } from './paint-looks.js';
 import { chase, createStage, smooth } from './stage.js';
 import { PLACES } from './stone-words.js';
 import shapes from './belly-shapes.json';
@@ -41,7 +43,7 @@ function route(side, from) {
 }
 
 // A see-through tube whose width can change along its length.
-function makeUreter(side) {
+function makeUreter(side, look) {
   const curve = new THREE.CatmullRomCurve3(ureterPoints(side));
   const frames = curve.computeFrenetFrames(RINGS - 1, false);
   const centers = curve.getSpacedPoints(RINGS - 1);
@@ -57,7 +59,7 @@ function makeUreter(side) {
     }
   }
   g.setIndex(index);
-  const mesh = new THREE.Mesh(g, glass(0xe39a86, 0.42));
+  const mesh = new THREE.Mesh(g, glass(0xe39a86, 0.42, look));
   mesh.frustumCulled = false;
   mesh.renderOrder = 4;
   const p = new THREE.Vector3();
@@ -111,7 +113,7 @@ function makeStone(mm) {
   return mesh;
 }
 
-export async function createStone(host, { model, side, where, size, still, onTap, onMove }) {
+export async function createStone(host, { model, side, where, size, still, style, onTap, onMove }) {
   const mm = size || 4;
   const out = side === 'right' ? -1 : 1; // toward the hurt side
   const inKidney = PLACES[where] === 'kidney';
@@ -123,7 +125,7 @@ export async function createStone(host, { model, side, where, size, still, onTap
   const middle = spot.clone().add(kidney).multiplyScalar(0.5);
 
   const stage = await createStage(host, {
-    model, still, start: 'belly', near: 90,
+    model, still, style, start: 'belly', near: 90,
     views: {
       belly: { dir: [0, 0.04, 1], at: [4, -8, 0], r: 178 },
       stone: { dir: [out * 0.3, 0.16, 1], at: spot.toArray(), r: 26 + mm * 1.1 },
@@ -133,22 +135,30 @@ export async function createStone(host, { model, side, where, size, still, onTap
       bladder: { dir: [0, 0.3, 1], at: shapes.spots.bladder, r: 74 },
     },
   });
-  const { parts, scene, camera } = stage;
+  const { parts, scene, camera, painted } = stage;
+  const paint = (look) => (painted ? look : undefined);
   const body = addBody(stage);
 
   /* organs: yellow is pee */
   const PEE = 0xf2c230;
   const sides = {};
   for (const s of ['right', 'left']) {
+    // Painted, the kidney is sliced from side to side, so its inside shows.
+    parts[`kidney_${s}`].computeBoundingBox();
+    const slice = parts[`kidney_${s}`].boundingBox.getCenter(new THREE.Vector3()).z + 3;
+    const cut = (color) => ({ n: [0, 0, 1], d: slice, color });
     const cups = new THREE.Mesh(parts[`cups_${s}`], new THREE.MeshStandardMaterial({ color: PEE, roughness: 0.35 }));
-    const inner = new THREE.Mesh(parts[`pyramids_${s}`], glass(0x9c352c, 0.5));
-    const shell = new THREE.Mesh(parts[`kidney_${s}`], glass(0xc4584a, 0.36));
+    cups.material.userData.paint = { wet: 0.6, fine: true };
+    const inner = new THREE.Mesh(parts[`pyramids_${s}`], glass(0x9c352c, 0.5, paint({ color: 0xa2453a, wet: 0.4, fine: true, cut: cut(0xa2453a) })));
+    const shell = new THREE.Mesh(parts[`kidney_${s}`], glass(0xc4584a, 0.36, paint({ ...LOOKS.kidneys, cut: cut(0xd9907f) })));
     inner.renderOrder = 2;
     shell.renderOrder = 3;
-    const ureter = makeUreter(s);
+    const ureter = makeUreter(s, paint({ color: 0xe6a893, wet: 0.5, fine: true }));
     ureter.shape(() => TUBE);
     scene.add(cups, inner, shell, ureter.mesh);
     const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1.25, 10, 8), new THREE.MeshStandardMaterial({ color: PEE, emissive: 0x5a4300, roughness: 0.3 }), DROPS);
+    if (painted) { Object.assign(drops.material, { depthTest: false, transparent: true }); drops.renderOrder = 7; }
+    drops.material.userData.paint = { wet: 0.6, fine: true, behind: body.opening };
     drops.frustumCulled = false;
     scene.add(drops);
     sides[s] = { cups, inner, shell, ureter, drops, way: s === side ? way : route(s, 'pelvis') };
@@ -158,7 +168,7 @@ export async function createStone(host, { model, side, where, size, still, onTap
   const swellShell = puffer(parts[`kidney_${side}`]);
 
   const bladderHolder = new THREE.Group();
-  const bladder = new THREE.Mesh(parts.bladder, glass(0xe9b53c, 0.5));
+  const bladder = new THREE.Mesh(parts.bladder, glass(0xe9b53c, 0.5, paint(LOOKS.bladder)));
   bladder.renderOrder = 3;
   bladderHolder.position.copy(vec(shapes.spots.bladder));
   bladder.position.copy(bladderHolder.position).negate();
@@ -166,7 +176,9 @@ export async function createStone(host, { model, side, where, size, still, onTap
   scene.add(bladderHolder);
 
   const stone = makeStone(mm);
-  const halo = makeHalo(0xffffff);
+  if (painted) stone.material.color.set(0x7d5528);
+  stone.material.userData.paint = { pores: 1 };
+  const halo = makeHalo(painted ? MARK : 0xffffff);
   scene.add(stone, halo.sprite);
 
   /* state: `now` chases `goal` */
@@ -238,7 +250,7 @@ export async function createStone(host, { model, side, where, size, still, onTap
     stone.position.copy(at);
     stone.scale.setScalar(Math.max(0.001, now.stone * shown));
     halo.sprite.position.copy(at);
-    halo.set(now.stone * shown, time, still, 0.045);
+    halo.set(now.stone * shown, time, still, painted ? 0.075 : 0.045);
     flow('right', time);
     flow('left', time);
     body.set(now);

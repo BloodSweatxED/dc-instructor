@@ -1,11 +1,18 @@
 /* Patient view. Big type and few words, meant to be read from a stretcher. */
 .injury {
-  --ground: #10222f;
-  --line: #35506a;
+  --ground: #10222f; --ink: #fff; --soft: #c5d6e3; --line: #35506a; --edge: #a9c7df; --icon: #8fd4ff;
+  --fill: #fff; --on-fill: #10222f; /* a pressed button */
+  --yes: #8ff0b8; --no: #ffd27a; --veil: rgb(16 34 47 / 0.8);
   width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 0;
-  background: var(--ground); color: #fff;
+  background: var(--ground); color: var(--ink);
   font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   overflow: hidden;
+}
+/* The painted style sits on the page color that paint.js draws on. */
+.injury.painted {
+  --ground: #f6efe0; --ink: #2a1216; --soft: #5f463c; --line: #b59f86; --edge: #7a5a48; --icon: #9a3428;
+  --fill: #2a1216; --on-fill: #fff8ea;
+  --yes: #145c36; --no: #8a3f00; --veil: rgb(246 239 224 / 0.85);
 }
 .injury[open] {
   display: grid;
@@ -17,38 +24,44 @@
 .injury .draft { margin: 0; align-self: center; padding: 6px 10px; border-radius: 8px; background: #ffd27a; color: #10222f; font-size: 14px; font-weight: 700; }
 .injury button {
   min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px;
-  background: transparent; color: #fff; font: 600 16px/1.2 inherit; font-family: inherit; cursor: pointer;
+  background: transparent; color: inherit; font: 600 16px/1.2 inherit; font-family: inherit; cursor: pointer;
 }
 .injury button:disabled { opacity: 0.4; cursor: not-allowed; }
-.injury button:hover:enabled { border-color: #a9c7df; }
+.injury button:hover:enabled { border-color: var(--edge); }
 .injury header button { display: inline-flex; align-items: center; gap: 8px; padding-inline: 12px; }
 .injury header svg { width: 22px; height: 22px; }
 .injury header div button { border-radius: 0; }
 .injury header div button:first-child { border-radius: 12px 0 0 12px; }
 .injury header div button:last-child { border-radius: 0 12px 12px 0; margin-left: -1px; }
-.injury header [aria-pressed='true'] { background: #fff; border-color: #fff; color: #10222f; }
+.injury header [aria-pressed='true'], .injury .style [aria-pressed='true'] { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
 
 .injury .stage { grid-area: stage; position: relative; min-height: 0; overflow: hidden; }
 .injury .model { position: absolute; inset: 0; cursor: grab; }
 .injury .model:active { cursor: grabbing; }
 .injury .model canvas { display: block; touch-action: none; }
 .injury .status { position: absolute; inset: 0; margin: auto; height: 2em; text-align: center; font-size: 18px; }
-.injury .hint { position: absolute; bottom: 8px; inset-inline: 0; margin: 0; text-align: center; font-size: 15px; color: #c5d6e3; pointer-events: none; }
+.injury .hint { position: absolute; bottom: 8px; inset-inline: 0; margin: 0; text-align: center; font-size: 15px; color: var(--soft); pointer-events: none; }
 .injury .tag {
-  position: absolute; left: 0; top: 0; margin: -92px 0 0 26px; padding: 6px 12px; border-radius: 10px;
+  position: absolute; left: 0; top: 0; margin: -46px 0 0 26px; padding: 6px 12px; transform: translateY(-100%); border-radius: 10px;
   background: #fff; color: #10222f; font-size: 14px; line-height: 1.25; pointer-events: none; white-space: nowrap;
 }
 .injury .tag b { display: block; font-size: 19px; }
+.injury.painted .tag { box-shadow: 0 0 0 1.5px #2a1216; color: #2a1216; }
 .injury .tag::after {
-  content: ''; position: absolute; left: -26px; top: 92px; width: 62px; height: 3px; border-radius: 2px;
+  content: ''; position: absolute; left: -26px; top: calc(100% + 46px); width: 58px; height: 3px; border-radius: 2px;
   background: #fff; box-shadow: 0 0 0 1px rgb(16 34 47 / 0.55); transform-origin: 0 50%; rotate: -52deg;
 }
-.injury .tag.flip { margin-left: -26px; transform: translateX(-100%); }
+.injury.painted .tag::after { background: #2a1216; box-shadow: none; }
+.injury .tag.flip { margin-left: -26px; transform: translate(-100%, -100%); }
 .injury .tag.flip::after { left: auto; right: -26px; transform-origin: 100% 50%; rotate: 52deg; }
-.injury .sides { position: absolute; inset: 6px 10px auto; display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; color: #c5d6e3; pointer-events: none; }
-.injury .sides span { padding: 2px 8px; border-radius: 8px; background: rgb(16 34 47 / 0.8); }
+.injury .sides { position: absolute; inset: 6px 10px auto; display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; color: var(--soft); pointer-events: none; }
+.injury .sides span { padding: 2px 8px; border-radius: 8px; background: var(--veil); }
 .injury .sides.turned { flex-direction: row-reverse; }
 .injury .sides.off { visibility: hidden; }
+.injury .style { position: absolute; top: 4px; left: 50%; translate: -50% 0; display: flex; }
+.injury .style button { padding-inline: 12px; font-size: 15px; background: var(--ground); }
+.injury .style button:first-child { border-radius: 12px 0 0 12px; }
+.injury .style button:last-child { border-radius: 0 12px 12px 0; margin-left: -1px; }
 .injury .roll {
   position: absolute; bottom: 8px; left: 50%; translate: -50% 0; width: min(320px, 84%);
   display: grid; gap: 2px; text-align: center; font-size: 16px; font-weight: 600;
@@ -58,22 +71,22 @@
 .injury section { grid-area: words; padding: 14px 20px 4px; max-height: 52dvh; overflow-y: auto; }
 .injury h2 { margin: 0 0 8px; font-size: clamp(28px, 5.4vw, 44px); line-height: 1.08; font-weight: 700; text-wrap: balance; }
 .injury section p { margin: 0 0 8px; font-size: clamp(20px, 3vw, 26px); line-height: 1.32; text-wrap: pretty; }
-.injury section p.yes { color: #8ff0b8; }
-.injury section p.no { color: #ffd27a; }
+.injury section p.yes { color: var(--yes); }
+.injury section p.no { color: var(--no); }
 .injury ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
 .injury li, .injury li button { display: flex; align-items: center; gap: 14px; text-align: left; font-size: clamp(18px, 2.4vw, 22px); line-height: 1.25; font-weight: 500; }
 .injury li button { width: 100%; padding: 8px 12px; border-radius: 14px; }
-.injury li button[aria-pressed='true'] { background: #a3142a; border-color: #ff8a98; }
-.injury .calm button[aria-pressed='true'] { background: #1d5a86; border-color: #8fd4ff; }
-.injury li svg { flex: none; width: 46px; height: 46px; color: #8fd4ff; }
-.injury li button svg { color: #fff; width: 40px; height: 40px; }
+.injury li button[aria-pressed='true'] { background: #a3142a; border-color: #ff8a98; color: #fff; }
+.injury .calm button[aria-pressed='true'] { background: #1d5a86; border-color: #8fd4ff; color: #fff; }
+.injury li svg { flex: none; width: 46px; height: 46px; color: var(--icon); }
+.injury li button svg { color: inherit; width: 40px; height: 40px; }
 
 .injury nav { grid-area: nav; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 20px max(16px, env(safe-area-inset-bottom)); }
 .injury nav button { flex: none; min-height: 54px; min-width: 100px; padding-inline: 12px; font-size: 19px; }
-.injury nav .go { background: #fff; border-color: #fff; color: #10222f; }
+.injury nav .go { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
 .injury .dots { display: flex; gap: 6px; }
 .injury .dots i { width: 8px; height: 8px; border-radius: 9px; background: var(--line); }
-.injury .dots .on { background: #fff; width: 18px; }
+.injury .dots .on { background: var(--ink); width: 18px; }
 
 @media (max-width: 430px) {
   .injury header { gap: 6px; padding-inline: 14px; }

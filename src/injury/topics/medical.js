@@ -320,7 +320,7 @@ const legClot = {
     fixed: ['heart', 'lungs', 'up_vein'], tubes: { vein: { line: VEIN.slice(0, -2).map(([x, y, z]) => [side === 'left' && y > 1000 ? -x : x, y, z]), r: 5 } }, base: { bones: 0.42, calf: 0.16, vein: 1, up_vein: 1, heart: 1, lungs: 0.6, skin: 0.28 }, spot: [-83, 420, -66], spread: 95, dir: [-0.35, 0.08, -1], close: 105, tapR: 60,
     path: { lines: [VEIN.map(([x, y, z]) => [side === 'left' && y > 1000 ? -x : x, y, z])], color: 0x9fd0ff, size: 5, count: 26, speed: 0.07, through: true },
     plugs: [{ at: [-84, 424, -70], size: [8, 26, 8], color: 0x5a0d12, rough: 0.16 }],
-    views: { whole: { dir: [-0.3, 0.06, -1], at: [-40, 640, -20], r: 660 }, leg: { dir: [-0.3, 0.06, -1], at: [-80, 330, -30], r: 330 } },
+    views: { whole: { dir: [-0.3, 0.06, -1], at: [-40, 700, -20], r: 720 }, leg: { dir: [-0.3, 0.06, -1], at: [-80, 330, -30], r: 330 } },
   }),
   steps({ clot, rescan }) {
     const bad = clot ? { plug: 1, sore: 0.45, puff: 9, flow: 0.2, hurt: { vein: 0.2 } } : { sore: 0.35, puff: 9, flow: 0.6 };
