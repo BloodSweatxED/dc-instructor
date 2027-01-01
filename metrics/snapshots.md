@@ -2144,3 +2144,16 @@ _All metrics unavailable — database unreachable due to missing `SUPABASE_SERVI
 **Ratings:** *(unavailable)*
 
 ---
+
+## 2027-01-01
+- **Total generations:** ERROR (query failed)
+- **Last 3 days:** ERROR (query failed)
+- **Days remaining in trial:** 0 (trial ended 2026-06-02)
+- **Gens remaining before cap:** unknown (of 500)
+
+**Errors:** `SUPABASE_SERVICE_ROLE_KEY` env var was not set in the run environment. All 6 queries returned HTTP 401 ("No API key found in request"). No data collected.
+
+**Top conditions:** ERROR
+**Languages:** ERROR
+**Reading levels:** ERROR
+**Ratings:** ERROR
